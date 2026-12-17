@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Registro Ovino de Corral</title>
+  <title>ovinomexapp</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#2f5233">
   <style>
@@ -61,6 +61,16 @@
     .oculto {
       display: none;
     }
+    .aviso-parto {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #e9f2ea;
+      border: 1px solid #b9d4bc;
+      color: #1f3d23;
+      font-size: .9rem;
+      font-weight: 600;
+    }
     .filtros {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -93,9 +103,12 @@
   </style>
 </head>
 <body>
-  <h1>Registro Ovino de Corral</h1>
+  <h1>ovinomexapp</h1>
 
   <div class="card">
+    <label for="fechaIngreso">Fecha de ingreso al sistema</label>
+    <input id="fechaIngreso" type="date">
+
     <label for="fechaEvento">Fecha del evento</label>
     <input id="fechaEvento" type="date">
 
@@ -107,15 +120,64 @@
       <option value="Vientre">Vientre</option>
       <option value="Semental">Semental</option>
       <option value="Cordero">Cordero</option>
+      <option value="Reemplazo">Reemplazo</option>
     </select>
 
-    <label for="cruza">Raza o cruza</label>
-    <input id="cruza" placeholder="Ej. Criolla x Pelifolk">
+    <label for="raza">Raza o cruza</label>
+    <select id="raza">
+      <option value="Pelibuey">Pelibuey</option>
+      <option value="Katahdin">Katahdin</option>
+      <option value="Blackbelly">Blackbelly</option>
+      <option value="Dorper">Dorper</option>
+      <option value="Dorper Blanco">Dorper Blanco</option>
+      <option value="Saint Croix">Saint Croix</option>
+      <option value="Damara">Damara</option>
+      <option value="Santa Inés">Santa Inés</option>
+      <option value="Pelifolk">Pelifolk</option>
+      <option value="Suffolk">Suffolk</option>
+      <option value="Hampshire">Hampshire</option>
+      <option value="Charollais">Charollais</option>
+      <option value="Texel">Texel</option>
+      <option value="Dorset">Dorset</option>
+      <option value="Ile de France">Ile de France</option>
+      <option value="Romanov">Romanov</option>
+      <option value="Rambouillet">Rambouillet</option>
+      <option value="Merino">Merino</option>
+      <option value="Debouillet">Debouillet</option>
+      <option value="Corriedale">Corriedale</option>
+      <option value="Lincoln">Lincoln</option>
+      <option value="Romney Marsh">Romney Marsh</option>
+      <option value="Criolla">Criolla</option>
+      <option value="East Friesian">East Friesian</option>
+      <option value="Lacaune">Lacaune</option>
+      <option value="Multirracial">Multirracial</option>
+      <option value="Encaste">Encaste</option>
+    </select>
+
+    <div id="bloqueEncaste" class="oculto">
+      <label for="encasteDetalle">Especificar encaste</label>
+      <input id="encasteDetalle" placeholder="Ej. Romanov x Charollais">
+    </div>
+
+    <label for="evento">Evento</label>
+    <select id="evento">
+      <option value="Monta Natural">Monta Natural</option>
+      <option value="Inseminación">Inseminación</option>
+      <option value="Aborto">Aborto</option>
+      <option value="Parto">Parto</option>
+      <option value="Muerte lactante">Muerte lactante</option>
+      <option value="Muerte materna">Muerte materna</option>
+      <option value="Muerte">Muerte</option>
+      <option value="Vacunación">Vacunación</option>
+      <option value="Desparasitación">Desparasitación</option>
+    </select>
+
+    <div id="vistaParto" class="aviso-parto oculto"></div>
 
     <label for="peso">Peso (kg)</label>
-    <input id="peso" type="number" inputmode="decimal" step="0.1" placeholder="Ej. 38.5">
+    <input id="peso" type="number" inputmode="decimal" min="0" step="0.1" placeholder="Ej. 38.5">
 
-    <label for="nota">Evento / nota (parto, crías, sanidad)</label>
+    <label for="nota">Notas (crías, producto, dosis, observaciones)</label>
     <input id="nota" placeholder="Ej. Parto doble, buena lactancia">
 
     <button id="guardar">Guardar registro</button>
@@ -135,6 +197,7 @@
         <option value="Vientre">Vientre</option>
         <option value="Semental">Semental</option>
         <option value="Cordero">Cordero</option>
+        <option value="Reemplazo">Reemplazo</option>
       </select>
     </div>
     <div id="lista"></div>
@@ -142,6 +205,8 @@
 
   <script>
     const KEY = "ovinos_registros_v1";
+    const DIAS_GESTACION = 155;
+    const EVENTOS_SERVICIO = new Set(["Monta Natural", "Inseminación"]);
     let indiceEdicion = null;
 
     function fechaLocalHoy() {
@@ -150,6 +215,22 @@
       const mes = String(hoy.getMonth() + 1).padStart(2, "0");
       const dia = String(hoy.getDate()).padStart(2, "0");
       return `${anio}-${mes}-${dia}`;
+    }
+
+    function sumarDiasLocal(fechaISO, dias) {
+      if (!fechaISO || !/^\d{4}-\d{2}-\d{2}$/.test(fechaISO)) return "";
+      const [a, m, d] = fechaISO.split("-").map(Number);
+      const dt = new Date(a, m - 1, d);
+      dt.setDate(dt.getDate() + dias);
+      const anio = dt.getFullYear();
+      const mes = String(dt.getMonth() + 1).padStart(2, "0");
+      const dia = String(dt.getDate()).padStart(2, "0");
+      return `${anio}-${mes}-${dia}`;
+    }
+
+    function calcularPartoProbable(evento, fechaEvento) {
+      if (!EVENTOS_SERVICIO.has(evento)) return "";
+      return sumarDiasLocal(fechaEvento, DIAS_GESTACION);
     }
 
     function generarId() {
@@ -184,20 +265,70 @@
           copia.fecha = copia.fechaEvento;
           cambio = true;
         }
+        if (!copia.fechaIngreso) {
+          copia.fechaIngreso = copia.fechaEvento;
+          cambio = true;
+        }
+        if (copia.evento === undefined) {
+          copia.evento = "";
+          cambio = true;
+        }
+        if (copia.fechaProbableParto === undefined) {
+          copia.fechaProbableParto = calcularPartoProbable(copia.evento, copia.fechaEvento);
+          cambio = true;
+        }
         return copia;
       });
       if (cambio) escribir(normalizados);
       return normalizados;
     }
 
+    function actualizarCamposCondicionales() {
+      const esEncaste = document.getElementById("raza").value === "Encaste";
+      document.getElementById("bloqueEncaste").classList.toggle("oculto", !esEncaste);
+
+      const evento = document.getElementById("evento").value;
+      const fechaEvento = document.getElementById("fechaEvento").value || fechaLocalHoy();
+      const fpp = calcularPartoProbable(evento, fechaEvento);
+      const caja = document.getElementById("vistaParto");
+      if (fpp) {
+        caja.textContent = `Fecha probable de parto (+155 días): ${fpp}`;
+        caja.classList.remove("oculto");
+      } else {
+        caja.textContent = "";
+        caja.classList.add("oculto");
+      }
+    }
+
+    function aplicarRazaEnFormulario(cruzaGuardada) {
+      const select = document.getElementById("raza");
+      const opciones = Array.from(select.options).map((o) => o.value);
+      const valor = String(cruzaGuardada || "").trim();
+      if (!valor) {
+        select.value = "Criolla";
+        document.getElementById("encasteDetalle").value = "";
+      } else if (opciones.includes(valor)) {
+        select.value = valor;
+        document.getElementById("encasteDetalle").value = "";
+      } else {
+        select.value = "Encaste";
+        document.getElementById("encasteDetalle").value = valor;
+      }
+      actualizarCamposCondicionales();
+    }
+
     function limpiarFormulario() {
       indiceEdicion = null;
-      document.getElementById("fechaEvento").value = fechaLocalHoy();
+      const hoy = fechaLocalHoy();
+      document.getElementById("fechaIngreso").value = hoy;
+      document.getElementById("fechaEvento").value = hoy;
       document.getElementById("arete").value = "";
+      document.getElementById("encasteDetalle").value = "";
       document.getElementById("peso").value = "";
       document.getElementById("nota").value = "";
       document.getElementById("guardar").textContent = "Guardar registro";
       document.getElementById("cancelarEdicion").classList.add("oculto");
+      actualizarCamposCondicionales();
     }
 
     function pintar() {
@@ -219,18 +350,23 @@
       document.getElementById("lista").innerHTML = filtrados.map((r) => {
         const pesoTexto =
           r.peso !== "" && r.peso !== null && r.peso !== undefined ? `${r.peso} kg` : "- kg";
+        const fIngreso = r.fechaIngreso || r.fecha;
         const fEvento = r.fechaEvento || r.fecha;
         const fCaptura = r.fecha;
-        const lineaFechas =
-          fEvento === fCaptura
-            ? `Evento: ${fEvento}`
-            : `Evento: ${fEvento} · Captura: ${fCaptura}`;
+        const partesFecha = [`Ingreso: ${fIngreso}`, `Evento: ${fEvento}`];
+        if (fEvento !== fCaptura) partesFecha.push(`Captura: ${fCaptura}`);
+        const lineaEvento = r.evento ? `<strong>${escaparHtml(r.evento)}</strong><br>` : "";
+        const lineaParto = r.fechaProbableParto
+          ? `<span class="meta">Parto probable (+155 d): <strong>${escaparHtml(r.fechaProbableParto)}</strong></span><br>`
+          : "";
 
         return `
           <div class="item">
             <strong>${escaparHtml(r.arete)}</strong> · ${escaparHtml(r.grupo)} · ${escaparHtml(pesoTexto)}<br>
-            <span>${escaparHtml(r.cruza || "Sin cruza")}</span><br>
-            <span class="meta">${escaparHtml(lineaFechas)}</span><br>
+            <span>${escaparHtml(r.cruza || "Sin raza")}</span><br>
+            ${lineaEvento}
+            ${lineaParto}
+            <span class="meta">${escaparHtml(partesFecha.join(" · "))}</span><br>
             <span>${escaparHtml(r.nota || "")}</span>
             <div class="acciones">
               <button type="button" class="sec" data-editar="${escaparHtml(r.id)}">Editar</button>
@@ -241,14 +377,41 @@
       }).join("");
     }
 
+    document.getElementById("raza").addEventListener("change", actualizarCamposCondicionales);
+    document.getElementById("evento").addEventListener("change", actualizarCamposCondicionales);
+    document.getElementById("fechaEvento").addEventListener("input", actualizarCamposCondicionales);
+
+    document.getElementById("arete").addEventListener("blur", () => {
+      if (indiceEdicion) return;
+      const arete = document.getElementById("arete").value.trim().toLowerCase();
+      if (!arete) return;
+      const previo = leer().find((r) => String(r.arete || "").trim().toLowerCase() === arete);
+      if (previo && previo.fechaIngreso) {
+        document.getElementById("fechaIngreso").value = previo.fechaIngreso;
+      }
+    });
+
     document.getElementById("guardar").addEventListener("click", () => {
       const arete = document.getElementById("arete").value.trim();
       if (!arete) return alert("Escribe el arete o ID del animal.");
 
-      const fechaEvento = document.getElementById("fechaEvento").value || fechaLocalHoy();
-      const grupo = document.getElementById("grupo").value;
-      const cruza = document.getElementById("cruza").value.trim();
+      const razaSel = document.getElementById("raza").value;
+      const detalleEncaste = document.getElementById("encasteDetalle").value.trim();
+      if (razaSel === "Encaste" && !detalleEncaste) {
+        return alert("Especifica el encaste (por ejemplo, Romanov x Charollais).");
+      }
+      const cruza = razaSel === "Encaste" ? detalleEncaste : razaSel;
+
       const peso = document.getElementById("peso").value.trim();
+      if (peso !== "" && (!Number.isFinite(Number(peso)) || Number(peso) < 0)) {
+        return alert("El peso no puede ser negativo.");
+      }
+
+      const fechaEvento = document.getElementById("fechaEvento").value || fechaLocalHoy();
+      const fechaIngreso = document.getElementById("fechaIngreso").value || fechaEvento;
+      const grupo = document.getElementById("grupo").value;
+      const evento = document.getElementById("evento").value;
+      const fechaProbableParto = calcularPartoProbable(evento, fechaEvento);
       const nota = document.getElementById("nota").value.trim();
 
       const datos = leer();
@@ -257,10 +420,13 @@
         if (idx !== -1) {
           datos[idx] = {
             ...datos[idx],
+            fechaIngreso,
             fechaEvento,
             arete,
             grupo,
             cruza,
+            evento,
+            fechaProbableParto,
             peso,
             nota
           };
@@ -269,10 +435,13 @@
         datos.unshift({
           id: generarId(),
           fecha: fechaLocalHoy(),
+          fechaIngreso,
           fechaEvento,
           arete,
           grupo,
           cruza,
+          evento,
+          fechaProbableParto,
           peso,
           nota
         });
@@ -292,14 +461,19 @@
         const reg = leer().find((r) => r.id === id);
         if (!reg) return;
         indiceEdicion = id;
+        document.getElementById("fechaIngreso").value = reg.fechaIngreso || reg.fecha || fechaLocalHoy();
         document.getElementById("fechaEvento").value = reg.fechaEvento || reg.fecha || fechaLocalHoy();
         document.getElementById("arete").value = reg.arete || "";
         document.getElementById("grupo").value = reg.grupo || "Vientre";
-        document.getElementById("cruza").value = reg.cruza || "";
+        aplicarRazaEnFormulario(reg.cruza);
+        if (reg.evento) {
+          document.getElementById("evento").value = reg.evento;
+        }
         document.getElementById("peso").value = reg.peso ?? "";
         document.getElementById("nota").value = reg.nota || "";
         document.getElementById("guardar").textContent = "Actualizar registro";
         document.getElementById("cancelarEdicion").classList.remove("oculto");
+        actualizarCamposCondicionales();
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
@@ -334,23 +508,30 @@
       if (!datos.length) return alert("Aún no hay registros para exportar.");
 
       const encabezados = [
+        "Fecha_ingreso",
         "Fecha_evento",
         "Fecha_captura",
         "Arete",
         "Categoria",
-        "Cruza",
+        "Raza_cruza",
+        "Evento",
+        "Fecha_probable_parto",
         "Peso_kg",
         "Nota"
       ];
       const lineas = [encabezados.join(";")];
 
       datos.forEach((r) => {
+        const fpp = r.fechaProbableParto || calcularPartoProbable(r.evento, r.fechaEvento || r.fecha);
         lineas.push([
+          celdaCSV(r.fechaIngreso || r.fecha),
           celdaCSV(r.fechaEvento || r.fecha),
           celdaCSV(r.fecha),
           celdaCSV(r.arete),
           celdaCSV(r.grupo),
           celdaCSV(r.cruza),
+          celdaCSV(r.evento || ""),
+          celdaCSV(fpp),
           celdaCSV(r.peso, true),
           celdaCSV(r.nota)
         ].join(";"));
@@ -361,7 +542,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `respaldo_ovino_${fechaLocalHoy()}.csv`;
+      a.download = `ovinomex_respaldo_${fechaLocalHoy()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -373,7 +554,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `respaldo_ovino_${fechaLocalHoy()}.json`;
+      a.download = `ovinomex_respaldo_${fechaLocalHoy()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -407,7 +588,7 @@
     }
 
     function claveUnica(r) {
-      return `${r.fechaEvento || r.fecha}|${r.arete}|${r.grupo}|${r.peso}|${r.nota}`;
+      return `${r.fechaIngreso || r.fecha}|${r.fechaEvento || r.fecha}|${r.arete}|${r.grupo}|${r.evento || ""}|${r.peso}|${r.nota}`;
     }
 
     document.getElementById("importarBtn").addEventListener("click", () => {
@@ -433,28 +614,54 @@
             if (lineas.length < 2) throw new Error("CSV vacío");
             const sep = lineas[0].includes(";") ? ";" : ",";
             const cols = partirLineaCSV(lineas[0], sep).map((c) => c.trim().toLowerCase());
+            const esV3 = cols.includes("fecha_ingreso");
             const esV2 = cols.includes("fecha_evento");
 
             for (let i = 1; i < lineas.length; i++) {
               const v = partirLineaCSV(lineas[i], sep);
-              if (esV2) {
+              if (esV3) {
+                const fi = (v[0] || "").trim() || fechaLocalHoy();
+                const fe = (v[1] || "").trim() || fi;
+                const fc = (v[2] || "").trim() || fe;
+                const ev = (v[6] || "").trim();
+                const fpp = (v[7] || "").trim() || calcularPartoProbable(ev, fe);
                 entrantes.push({
-                  fechaEvento: (v[0] || "").trim() || fechaLocalHoy(),
-                  fecha: (v[1] || "").trim() || fechaLocalHoy(),
+                  fechaIngreso: fi,
+                  fechaEvento: fe,
+                  fecha: fc,
+                  arete: (v[3] || "").trim(),
+                  grupo: (v[4] || "").trim() || "Vientre",
+                  cruza: (v[5] || "").trim(),
+                  evento: ev,
+                  fechaProbableParto: fpp,
+                  peso: (v[8] || "").trim(),
+                  nota: (v[9] || "").trim()
+                });
+              } else if (esV2) {
+                const fe = (v[0] || "").trim() || fechaLocalHoy();
+                entrantes.push({
+                  fechaIngreso: fe,
+                  fechaEvento: fe,
+                  fecha: (v[1] || "").trim() || fe,
                   arete: (v[2] || "").trim(),
                   grupo: (v[3] || "").trim() || "Vientre",
                   cruza: (v[4] || "").trim(),
+                  evento: "",
+                  fechaProbableParto: "",
                   peso: (v[5] || "").trim(),
                   nota: (v[6] || "").trim()
                 });
               } else {
                 const f = (v[0] || "").trim() || fechaLocalHoy();
                 entrantes.push({
+                  fechaIngreso: f,
                   fechaEvento: f,
                   fecha: f,
                   arete: (v[1] || "").trim(),
                   grupo: (v[2] || "").trim() || "Vientre",
                   cruza: (v[3] || "").trim(),
+                  evento: "",
+                  fechaProbableParto: "",
                   peso: (v[4] || "").trim(),
                   nota: (v[5] || "").trim()
                 });
@@ -469,13 +676,19 @@
 
           entrantes.forEach((item) => {
             if (!item || !item.arete) return;
+            const fe = item.fechaEvento || item.fecha || fechaLocalHoy();
+            const fi = item.fechaIngreso || fe;
+            const ev = item.evento || "";
             const nuevo = {
               id: item.id || generarId(),
-              fecha: item.fecha || item.fechaEvento || fechaLocalHoy(),
-              fechaEvento: item.fechaEvento || item.fecha || fechaLocalHoy(),
+              fecha: item.fecha || fe,
+              fechaIngreso: fi,
+              fechaEvento: fe,
               arete: String(item.arete).trim(),
               grupo: item.grupo || "Vientre",
               cruza: item.cruza || "",
+              evento: ev,
+              fechaProbableParto: item.fechaProbableParto || calcularPartoProbable(ev, fe),
               peso: item.peso === null || item.peso === undefined ? "" : String(item.peso).trim(),
               nota: item.nota || ""
             };
@@ -499,7 +712,7 @@
       lector.readAsText(archivo, "UTF-8");
     });
 
-    document.getElementById("fechaEvento").value = fechaLocalHoy();
+    limpiarFormulario();
     pintar();
 
     if ("serviceWorker" in navigator) {
