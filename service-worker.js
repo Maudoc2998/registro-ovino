@@ -1,18 +1,14 @@
-const CACHE_NAME = "registro-ovino-v2";
-const ARCHIVOS_CACHE = [
+const CACHE_NAME = "ovinomex-v3";
+const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./service-worker.js"
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(
-        ARCHIVOS_CACHE.map((url) => cache.add(url))
-      )
-    )
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
   self.skipWaiting();
 });
@@ -25,24 +21,22 @@ self.addEventListener("activate", (event) => {
           .filter((nombre) => nombre !== CACHE_NAME)
           .map((nombre) => caches.delete(nombre))
       )
-    ).then(() => self.clients.claim())
+    )
   );
+  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-
   event.respondWith(
     fetch(event.request)
       .then((respuesta) => {
-        if (respuesta && respuesta.status === 200) {
-          const copia = respuesta.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
-        }
+        const copia = respuesta.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
         return respuesta;
       })
       .catch(() =>
-        caches.match(event.request).then((guardada) => guardada || caches.match("./index.html"))
+        caches.match(event.request).then((cacheada) => cacheada || caches.match("./index.html"))
       )
   );
 });
