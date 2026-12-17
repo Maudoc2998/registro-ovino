@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro Ovino de Corral</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#2f5233">
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f6f7f2;
+      color: #1e2a1f;
+    }
+    h1 {
+      font-size: 1.35rem;
+      margin: 0 0 12px;
+      color: #2f5233;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+    }
+    label {
+      display: block;
+      font-size: .9rem;
+      font-weight: 600;
+      margin: 10px 0 4px;
+    }
+    input, select, button {
+      width: 100%;
+      min-height: 48px;
+      box-sizing: border-box;
+      font-size: 1rem;
+      border-radius: 10px;
+    }
+    input, select {
+      border: 1px solid #c5cec6;
+      padding: 0 12px;
+      background: #fff;
+    }
+    button {
+      border: none;
+      background: #2f5233;
+      color: #fff;
+      font-weight: 700;
+      margin-top: 12px;
+      cursor: pointer;
+    }
+    .sec {
+      background: #5a6d5c;
+    }
+    .peligro {
+      background: #9e2a2b;
+    }
+    .oculto {
+      display: none;
+    }
+    .filtros {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0 4px;
+    }
+    .item {
+      border-bottom: 1px solid #e6ebe6;
+      padding: 10px 0;
+      font-size: .95rem;
+    }
+    .item:last-child {
+      border-bottom: none;
+    }
+    .acciones {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .acciones button {
+      min-height: 40px;
+      margin-top: 0;
+      font-size: .9rem;
+    }
+    .meta {
+      color: #4f5e50;
+      font-size: .85rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Registro Ovino de Corral</h1>
+
+  <div class="card">
+    <label for="fechaEvento">Fecha del evento</label>
+    <input id="fechaEvento" type="date">
+
+    <label for="arete">Arete / ID</label>
+    <input id="arete" placeholder="Ej. OV-014">
+
+    <label for="grupo">Categoría</label>
+    <select id="grupo">
+      <option value="Vientre">Vientre</option>
+      <option value="Semental">Semental</option>
+      <option value="Cordero">Cordero</option>
+    </select>
+
+    <label for="cruza">Raza o cruza</label>
+    <input id="cruza" placeholder="Ej. Criolla x Pelifolk">
+
+    <label for="peso">Peso (kg)</label>
+    <input id="peso" type="number" inputmode="decimal" step="0.1" placeholder="Ej. 38.5">
+
+    <label for="nota">Evento / nota (parto, crías, sanidad)</label>
+    <input id="nota" placeholder="Ej. Parto doble, buena lactancia">
+
+    <button id="guardar">Guardar registro</button>
+    <button id="cancelarEdicion" class="sec oculto">Cancelar edición</button>
+    <button id="exportar" class="sec">Exportar CSV (Excel)</button>
+    <button id="exportarJson" class="sec">Descargar respaldo JSON</button>
+    <button id="importarBtn" class="sec">Importar respaldo JSON o CSV</button>
+    <input id="archivoImportar" type="file" accept=".json,.csv" class="oculto">
+  </div>
+
+  <div class="card">
+    <strong>Registros guardados (<span id="total">0</span>)</strong>
+    <div class="filtros">
+      <input id="buscarArete" type="search" placeholder="Buscar arete...">
+      <select id="filtroGrupo">
+        <option value="">Todas las categorías</option>
+        <option value="Vientre">Vientre</option>
+        <option value="Semental">Semental</option>
+        <option value="Cordero">Cordero</option>
+      </select>
+    </div>
+    <div id="lista"></div>
+  </div>
+
+  <script>
+    const KEY = "ovinos_registros_v1";
+    let indiceEdicion = null;
+
+    function fechaLocalHoy() {
+      const hoy = new Date();
+      const anio = hoy.getFullYear();
+      const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+      const dia = String(hoy.getDate()).padStart(2, "0");
+      return `${anio}-${mes}-${dia}`;
+    }
+
+    function generarId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escaparHtml(texto) {
+      return String(texto ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    const escribir = (datos) => localStorage.setItem(KEY, JSON.stringify(datos));
+
+    function leer() {
+      const crudos = JSON.parse(localStorage.getItem(KEY) || "[]");
+      let cambio = false;
+      const normalizados = crudos.map((r) => {
+        const copia = { ...r };
+        if (!copia.id) {
+          copia.id = generarId();
+          cambio = true;
+        }
+        if (!copia.fechaEvento) {
+          copia.fechaEvento = copia.fecha || fechaLocalHoy();
+          cambio = true;
+        }
+        if (!copia.fecha) {
+          copia.fecha = copia.fechaEvento;
+          cambio = true;
+        }
+        return copia;
+      });
+      if (cambio) escribir(normalizados);
+      return normalizados;
+    }
+
+    function limpiarFormulario() {
+      indiceEdicion = null;
+      document.getElementById("fechaEvento").value = fechaLocalHoy();
+      document.getElementById("arete").value = "";
+      document.getElementById("peso").value = "";
+      document.getElementById("nota").value = "";
+      document.getElementById("guardar").textContent = "Guardar registro";
+      document.getElementById("cancelarEdicion").classList.add("oculto");
+    }
+
+    function pintar() {
+      const datos = leer();
+      const texto = document.getElementById("buscarArete").value.trim().toLowerCase();
+      const cat = document.getElementById("filtroGrupo").value;
+
+      const filtrados = datos.filter((r) => {
+        const okArete = !texto || String(r.arete || "").toLowerCase().includes(texto);
+        const okCat = !cat || r.grupo === cat;
+        return okArete && okCat;
+      });
+
+      document.getElementById("total").textContent =
+        filtrados.length === datos.length
+          ? `${datos.length}`
+          : `${filtrados.length} de ${datos.length}`;
+
+      document.getElementById("lista").innerHTML = filtrados.map((r) => {
+        const pesoTexto =
+          r.peso !== "" && r.peso !== null && r.peso !== undefined ? `${r.peso} kg` : "- kg";
+        const fEvento = r.fechaEvento || r.fecha;
+        const fCaptura = r.fecha;
+        const lineaFechas =
+          fEvento === fCaptura
+            ? `Evento: ${fEvento}`
+            : `Evento: ${fEvento} · Captura: ${fCaptura}`;
+
+        return `
+          <div class="item">
+            <strong>${escaparHtml(r.arete)}</strong> · ${escaparHtml(r.grupo)} · ${escaparHtml(pesoTexto)}<br>
+            <span>${escaparHtml(r.cruza || "Sin cruza")}</span><br>
+            <span class="meta">${escaparHtml(lineaFechas)}</span><br>
+            <span>${escaparHtml(r.nota || "")}</span>
+            <div class="acciones">
+              <button type="button" class="sec" data-editar="${escaparHtml(r.id)}">Editar</button>
+              <button type="button" class="peligro" data-borrar="${escaparHtml(r.id)}">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("guardar").addEventListener("click", () => {
+      const arete = document.getElementById("arete").value.trim();
+      if (!arete) return alert("Escribe el arete o ID del animal.");
+
+      const fechaEvento = document.getElementById("fechaEvento").value || fechaLocalHoy();
+      const grupo = document.getElementById("grupo").value;
+      const cruza = document.getElementById("cruza").value.trim();
+      const peso = document.getElementById("peso").value.trim();
+      const nota = document.getElementById("nota").value.trim();
+
+      const datos = leer();
+      if (indiceEdicion) {
+        const idx = datos.findIndex((r) => r.id === indiceEdicion);
+        if (idx !== -1) {
+          datos[idx] = {
+            ...datos[idx],
+            fechaEvento,
+            arete,
+            grupo,
+            cruza,
+            peso,
+            nota
+          };
+        }
+      } else {
+        datos.unshift({
+          id: generarId(),
+          fecha: fechaLocalHoy(),
+          fechaEvento,
+          arete,
+          grupo,
+          cruza,
+          peso,
+          nota
+        });
+      }
+
+      escribir(datos);
+      limpiarFormulario();
+      pintar();
+    });
+
+    document.getElementById("cancelarEdicion").addEventListener("click", limpiarFormulario);
+
+    document.getElementById("lista").addEventListener("click", (e) => {
+      const btnEditar = e.target.closest("[data-editar]");
+      if (btnEditar) {
+        const id = btnEditar.getAttribute("data-editar");
+        const reg = leer().find((r) => r.id === id);
+        if (!reg) return;
+        indiceEdicion = id;
+        document.getElementById("fechaEvento").value = reg.fechaEvento || reg.fecha || fechaLocalHoy();
+        document.getElementById("arete").value = reg.arete || "";
+        document.getElementById("grupo").value = reg.grupo || "Vientre";
+        document.getElementById("cruza").value = reg.cruza || "";
+        document.getElementById("peso").value = reg.peso ?? "";
+        document.getElementById("nota").value = reg.nota || "";
+        document.getElementById("guardar").textContent = "Actualizar registro";
+        document.getElementById("cancelarEdicion").classList.remove("oculto");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      const btnBorrar = e.target.closest("[data-borrar]");
+      if (btnBorrar) {
+        const id = btnBorrar.getAttribute("data-borrar");
+        const datos = leer();
+        const reg = datos.find((r) => r.id === id);
+        if (!reg) return;
+        if (!confirm(`¿Eliminar el registro del arete ${reg.arete}?`)) return;
+        escribir(datos.filter((r) => r.id !== id));
+        if (indiceEdicion === id) limpiarFormulario();
+        pintar();
+      }
+    });
+
+    document.getElementById("buscarArete").addEventListener("input", pintar);
+    document.getElementById("filtroGrupo").addEventListener("change", pintar);
+
+    function celdaCSV(valor, esNumero = false) {
+      if (valor === null || valor === undefined || valor === "") return "";
+      if (esNumero) {
+        const n = Number(valor);
+        if (Number.isFinite(n)) return String(n);
+      }
+      return `"${String(valor).replace(/"/g, '""')}"`;
+    }
+
+    document.getElementById("exportar").addEventListener("click", () => {
+      const datos = leer();
+      if (!datos.length) return alert("Aún no hay registros para exportar.");
+
+      const encabezados = [
+        "Fecha_evento",
+        "Fecha_captura",
+        "Arete",
+        "Categoria",
+        "Cruza",
+        "Peso_kg",
+        "Nota"
+      ];
+      const lineas = [encabezados.join(";")];
+
+      datos.forEach((r) => {
+        lineas.push([
+          celdaCSV(r.fechaEvento || r.fecha),
+          celdaCSV(r.fecha),
+          celdaCSV(r.arete),
+          celdaCSV(r.grupo),
+          celdaCSV(r.cruza),
+          celdaCSV(r.peso, true),
+          celdaCSV(r.nota)
+        ].join(";"));
+      });
+
+      const csv = "\uFEFF" + lineas.join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `respaldo_ovino_${fechaLocalHoy()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("exportarJson").addEventListener("click", () => {
+      const datos = leer();
+      if (!datos.length) return alert("Aún no hay registros para respaldar.");
+      const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `respaldo_ovino_${fechaLocalHoy()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function partirLineaCSV(linea, separador) {
+      const salida = [];
+      let actual = "";
+      let enComillas = false;
+      for (let i = 0; i < linea.length; i++) {
+        const ch = linea[i];
+        if (enComillas) {
+          if (ch === '"' && linea[i + 1] === '"') {
+            actual += '"';
+            i++;
+          } else if (ch === '"') {
+            enComillas = false;
+          } else {
+            actual += ch;
+          }
+        } else if (ch === '"') {
+          enComillas = true;
+        } else if (ch === separador) {
+          salida.push(actual);
+          actual = "";
+        } else {
+          actual += ch;
+        }
+      }
+      salida.push(actual);
+      return salida;
+    }
+
+    function claveUnica(r) {
+      return `${r.fechaEvento || r.fecha}|${r.arete}|${r.grupo}|${r.peso}|${r.nota}`;
+    }
+
+    document.getElementById("importarBtn").addEventListener("click", () => {
+      document.getElementById("archivoImportar").click();
+    });
+
+    document.getElementById("archivoImportar").addEventListener("change", (e) => {
+      const archivo = e.target.files[0];
+      if (!archivo) return;
+
+      const lector = new FileReader();
+      lector.onload = () => {
+        try {
+          const contenido = String(lector.result || "").replace(/^\uFEFF/, "").trim();
+          let entrantes = [];
+
+          if (archivo.name.toLowerCase().endsWith(".json") || contenido.startsWith("[")) {
+            const parsed = JSON.parse(contenido);
+            if (!Array.isArray(parsed)) throw new Error("JSON inválido");
+            entrantes = parsed;
+          } else {
+            const lineas = contenido.split(/\r?\n/).filter((l) => l.trim() !== "");
+            if (lineas.length < 2) throw new Error("CSV vacío");
+            const sep = lineas[0].includes(";") ? ";" : ",";
+            const cols = partirLineaCSV(lineas[0], sep).map((c) => c.trim().toLowerCase());
+            const esV2 = cols.includes("fecha_evento");
+
+            for (let i = 1; i < lineas.length; i++) {
+              const v = partirLineaCSV(lineas[i], sep);
+              if (esV2) {
+                entrantes.push({
+                  fechaEvento: (v[0] || "").trim() || fechaLocalHoy(),
+                  fecha: (v[1] || "").trim() || fechaLocalHoy(),
+                  arete: (v[2] || "").trim(),
+                  grupo: (v[3] || "").trim() || "Vientre",
+                  cruza: (v[4] || "").trim(),
+                  peso: (v[5] || "").trim(),
+                  nota: (v[6] || "").trim()
+                });
+              } else {
+                const f = (v[0] || "").trim() || fechaLocalHoy();
+                entrantes.push({
+                  fechaEvento: f,
+                  fecha: f,
+                  arete: (v[1] || "").trim(),
+                  grupo: (v[2] || "").trim() || "Vientre",
+                  cruza: (v[3] || "").trim(),
+                  peso: (v[4] || "").trim(),
+                  nota: (v[5] || "").trim()
+                });
+              }
+            }
+          }
+
+          const actuales = leer();
+          const ids = new Set(actuales.map((r) => r.id));
+          const firmas = new Set(actuales.map(claveUnica));
+          let agregados = 0;
+
+          entrantes.forEach((item) => {
+            if (!item || !item.arete) return;
+            const nuevo = {
+              id: item.id || generarId(),
+              fecha: item.fecha || item.fechaEvento || fechaLocalHoy(),
+              fechaEvento: item.fechaEvento || item.fecha || fechaLocalHoy(),
+              arete: String(item.arete).trim(),
+              grupo: item.grupo || "Vientre",
+              cruza: item.cruza || "",
+              peso: item.peso === null || item.peso === undefined ? "" : String(item.peso).trim(),
+              nota: item.nota || ""
+            };
+            const firma = claveUnica(nuevo);
+            if (ids.has(nuevo.id) || firmas.has(firma)) return;
+            actuales.push(nuevo);
+            ids.add(nuevo.id);
+            firmas.add(firma);
+            agregados++;
+          });
+
+          escribir(actuales);
+          pintar();
+          alert(`Importación lista: ${agregados} registros nuevos agregados.`);
+        } catch {
+          alert("No se pudo leer el archivo. Usa un respaldo .json o .csv de esta app.");
+        } finally {
+          e.target.value = "";
+        }
+      };
+      lector.readAsText(archivo, "UTF-8");
+    });
+
+    document.getElementById("fechaEvento").value = fechaLocalHoy();
+    pintar();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js");
+      });
+    }
+  </script>
+</body>
+</html>
