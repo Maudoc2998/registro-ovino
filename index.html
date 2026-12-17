@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro Ovino de Corral</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#2f5233">
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f6f7f2;
+      color: #1e2a1f;
+    }
+    h1 {
+      font-size: 1.35rem;
+      margin: 0 0 12px;
+      color: #2f5233;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+    }
+    label {
+      display: block;
+      font-size: .9rem;
+      font-weight: 600;
+      margin: 10px 0 4px;
+    }
+    input, select, button {
+      width: 100%;
+      min-height: 48px;
+      box-sizing: border-box;
+      font-size: 1rem;
+      border-radius: 10px;
+    }
+    input, select {
+      border: 1px solid #c5cec6;
+      padding: 0 12px;
+      background: #fff;
+    }
+    button {
+      border: none;
+      background: #2f5233;
+      color: #fff;
+      font-weight: 700;
+      margin-top: 12px;
+      cursor: pointer;
+    }
+    .sec {
+      background: #5a6d5c;
+    }
+    .item {
+      border-bottom: 1px solid #e6ebe6;
+      padding: 10px 0;
+      font-size: .95rem;
+    }
+    .item:last-child {
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Registro Ovino de Corral</h1>
+
+  <div class="card">
+    <label for="arete">Arete / ID</label>
+    <input id="arete" placeholder="Ej. OV-014">
+
+    <label for="grupo">Categoría</label>
+    <select id="grupo">
+      <option value="Vientre">Vientre</option>
+      <option value="Semental">Semental</option>
+      <option value="Cordero">Cordero</option>
+    </select>
+
+    <label for="cruza">Raza o cruza</label>
+    <input id="cruza" placeholder="Ej. Criolla x Pelifolk">
+
+    <label for="peso">Peso (kg)</label>
+    <input id="peso" type="number" inputmode="decimal" step="0.1" placeholder="Ej. 38.5">
+
+    <label for="nota">Evento / nota (parto, crías, sanidad)</label>
+    <input id="nota" placeholder="Ej. Parto doble, buena lactancia">
+
+    <button id="guardar">Guardar registro</button>
+    <button id="exportar" class="sec">Exportar respaldo CSV</button>
+  </div>
+
+  <div class="card">
+    <strong>Registros guardados (<span id="total">0</span>)</strong>
+    <div id="lista"></div>
+  </div>
+
+  <script>
+    const KEY = "ovinos_registros_v1";
+    const leer = () => JSON.parse(localStorage.getItem(KEY) || "[]");
+    const escribir = (datos) => localStorage.setItem(KEY, JSON.stringify(datos));
+
+    function pintar() {
+      const datos = leer();
+      document.getElementById("total").textContent = datos.length;
+      document.getElementById("lista").innerHTML = datos.map((r) => `
+        <div class="item">
+          <strong>${r.arete}</strong> · ${r.grupo} · ${r.peso || "-"} kg<br>
+          <span>${r.cruza || "Sin cruza"} | ${r.fecha}</span><br>
+          <span>${r.nota || ""}</span>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("guardar").addEventListener("click", () => {
+      const arete = document.getElementById("arete").value.trim();
+      if (!arete) return alert("Escribe el arete o ID del animal.");
+      const datos = leer();
+      datos.unshift({
+        fecha: new Date().toISOString().slice(0, 10),
+        arete,
+        grupo: document.getElementById("grupo").value,
+        cruza: document.getElementById("cruza").value.trim(),
+        peso: document.getElementById("peso").value.trim(),
+        nota: document.getElementById("nota").value.trim()
+      });
+      escribir(datos);
+      document.getElementById("arete").value = "";
+      document.getElementById("peso").value = "";
+      document.getElementById("nota").value = "";
+      pintar();
+    });
+
+    document.getElementById("exportar").addEventListener("click", () => {
+      const datos = leer();
+      if (!datos.length) return alert("Aún no hay registros para exportar.");
+      const filas = [["Fecha", "Arete", "Categoria", "Cruza", "Peso_kg", "Nota"]];
+      datos.forEach((r) => filas.push([r.fecha, r.arete, r.grupo, r.cruza, r.peso, r.nota]));
+      const csv = filas.map((f) => f.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "respaldo_ovino.csv";
+      a.click();
+    });
+
+    pintar();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js");
+      });
+    }
+  </script>
+</body>
+</html>
