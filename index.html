@@ -19,6 +19,11 @@
       margin: 0 0 12px;
       color: #2f5233;
     }
+    h2 {
+      font-size: 1.1rem;
+      margin: 0 0 8px;
+      color: #2f5233;
+    }
     .card {
       background: #fff;
       border-radius: 12px;
@@ -87,25 +92,75 @@
     }
     .acciones {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
       margin-top: 8px;
     }
     .acciones button {
       min-height: 40px;
       margin-top: 0;
-      font-size: .9rem;
+      font-size: .85rem;
+      padding: 0 6px;
+    }
+    .botones-doc {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .botones-doc button {
+      margin-top: 0;
+      min-height: 44px;
+      font-size: .92rem;
     }
     .meta {
       color: #4f5e50;
       font-size: .85rem;
     }
+    .tarjeta-resumen {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: .9rem;
+    }
+    .tarjeta-resumen th,
+    .tarjeta-resumen td {
+      border: 1px solid #d5ddd6;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .tarjeta-resumen th {
+      background: #eef3ee;
+      color: #2f5233;
+      font-weight: 700;
+    }
+    .tabla-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #panelTarjeta {
+        display: block !important;
+        box-shadow: none;
+        border: 1px solid #999;
+        margin: 0;
+        padding: 16px;
+      }
+    }
   </style>
 </head>
 <body>
-  <h1>ovinomexapp</h1>
+  <h1 class="no-print">ovinomexapp</h1>
 
-  <div class="card">
+  <div class="card no-print">
     <label for="fechaIngreso">Fecha de ingreso al sistema</label>
     <input id="fechaIngreso" type="date">
 
@@ -188,7 +243,24 @@
     <input id="archivoImportar" type="file" accept=".json,.csv" class="oculto">
   </div>
 
-  <div class="card">
+  <div class="card no-print">
+    <h2>Tarjeta de la borrega</h2>
+    <label for="selectorBorrega">Selecciona un arete para ver su historial</label>
+    <select id="selectorBorrega">
+      <option value="">-- Elige un arete --</option>
+    </select>
+  </div>
+
+  <div id="panelTarjeta" class="card oculto">
+    <div id="contenidoTarjeta"></div>
+    <div class="botones-doc no-print">
+      <button id="descargarWord" type="button">Descargar Word (.doc)</button>
+      <button id="imprimirPdf" type="button" class="sec">Imprimir / PDF</button>
+    </div>
+    <button id="cerrarTarjeta" type="button" class="sec no-print">Cerrar tarjeta</button>
+  </div>
+
+  <div class="card no-print">
     <strong>Registros guardados (<span id="total">0</span>)</strong>
     <div class="filtros">
       <input id="buscarArete" type="search" placeholder="Buscar arete...">
@@ -208,6 +280,7 @@
     const DIAS_GESTACION = 155;
     const EVENTOS_SERVICIO = new Set(["Monta Natural", "Inseminación"]);
     let indiceEdicion = null;
+    let areteTarjetaActivo = "";
 
     function fechaLocalHoy() {
       const hoy = new Date();
@@ -281,6 +354,150 @@
       });
       if (cambio) escribir(normalizados);
       return normalizados;
+    }
+
+    function obtenerResumenAnimal(areteBuscado) {
+      const clave = String(areteBuscado || "").trim().toLowerCase();
+      if (!clave) return null;
+      const historial = leer()
+        .filter((r) => String(r.arete || "").trim().toLowerCase() === clave)
+        .sort((a, b) => {
+          const fa = a.fechaEvento || a.fecha || "";
+          const fb = b.fechaEvento || b.fecha || "";
+          return fa.localeCompare(fb);
+        });
+      if (!historial.length) return null;
+
+      const ultimo = historial[historial.length - 1];
+      const fechasIngreso = historial
+        .map((r) => r.fechaIngreso || r.fechaEvento || r.fecha)
+        .filter(Boolean)
+        .sort();
+      const conPeso = historial.filter((r) => r.peso !== "" && r.peso !== null && r.peso !== undefined);
+      const ultimoPeso = conPeso.length ? `${conPeso[conPeso.length - 1].peso} kg` : "Sin registro";
+      const serviciosConParto = historial.filter((r) => r.fechaProbableParto);
+      const proximoParto = serviciosConParto.length
+        ? serviciosConParto[serviciosConParto.length - 1].fechaProbableParto
+        : "N/A";
+      const totalPartos = historial.filter((r) => r.evento === "Parto").length;
+      const totalAbortos = historial.filter((r) => r.evento === "Aborto").length;
+
+      return {
+        arete: ultimo.arete,
+        categoria: ultimo.grupo || "-",
+        raza: ultimo.cruza || "Sin raza",
+        fechaIngreso: fechasIngreso[0] || "-",
+        ultimoPeso,
+        proximoParto,
+        totalEventos: historial.length,
+        totalPartos,
+        totalAbortos,
+        historial
+      };
+    }
+
+    function construirHtmlTarjeta(resumen) {
+      const filasEventos = resumen.historial.map((r) => {
+        const pesoCelda =
+          r.peso !== "" && r.peso !== null && r.peso !== undefined ? `${r.peso} kg` : "-";
+        const fpp = r.fechaProbableParto || "-";
+        return `
+          <tr>
+            <td>${escaparHtml(r.fechaEvento || r.fecha)}</td>
+            <td>${escaparHtml(r.evento || "Registro general")}</td>
+            <td>${escaparHtml(pesoCelda)}</td>
+            <td>${escaparHtml(fpp)}</td>
+            <td>${escaparHtml(r.nota || "")}</td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <h2>Tarjeta de la borrega · Arete ${escaparHtml(resumen.arete)}</h2>
+        <p class="meta">ovinomexapp · Generada el ${escaparHtml(fechaLocalHoy())}</p>
+        <table class="tarjeta-resumen">
+          <tr>
+            <th>Arete / ID</th>
+            <td>${escaparHtml(resumen.arete)}</td>
+            <th>Categoría</th>
+            <td>${escaparHtml(resumen.categoria)}</td>
+          </tr>
+          <tr>
+            <th>Raza o cruza</th>
+            <td>${escaparHtml(resumen.raza)}</td>
+            <th>Fecha de ingreso</th>
+            <td>${escaparHtml(resumen.fechaIngreso)}</td>
+          </tr>
+          <tr>
+            <th>Último peso</th>
+            <td>${escaparHtml(resumen.ultimoPeso)}</td>
+            <th>Parto probable (+155 d)</th>
+            <td>${escaparHtml(resumen.proximoParto)}</td>
+          </tr>
+          <tr>
+            <th>Partos / Abortos</th>
+            <td>${resumen.totalPartos} / ${resumen.totalAbortos}</td>
+            <th>Total de eventos</th>
+            <td>${resumen.totalEventos}</td>
+          </tr>
+        </table>
+        <div class="tabla-scroll">
+          <table class="tarjeta-resumen">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Evento</th>
+                <th>Peso</th>
+                <th>Parto prob.</th>
+                <th>Notas</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filasEventos}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function actualizarSelectorBorregas() {
+      const sel = document.getElementById("selectorBorrega");
+      const mapa = new Map();
+      leer().forEach((r) => {
+        const a = String(r.arete || "").trim();
+        if (!a) return;
+        const k = a.toLowerCase();
+        if (!mapa.has(k)) mapa.set(k, a);
+      });
+      const aretes = Array.from(mapa.values()).sort((a, b) =>
+        a.localeCompare(b, "es", { numeric: true })
+      );
+      const actual = areteTarjetaActivo || sel.value;
+      sel.innerHTML =
+        `<option value="">-- Elige un arete --</option>` +
+        aretes
+          .map((a) => `<option value="${escaparHtml(a)}">${escaparHtml(a)}</option>`)
+          .join("");
+      if (actual && aretes.includes(actual)) {
+        sel.value = actual;
+      }
+    }
+
+    function abrirTarjeta(arete, desplazar = true) {
+      const resumen = obtenerResumenAnimal(arete);
+      const panel = document.getElementById("panelTarjeta");
+      if (!resumen) {
+        areteTarjetaActivo = "";
+        panel.classList.add("oculto");
+        return;
+      }
+      areteTarjetaActivo = resumen.arete;
+      document.getElementById("selectorBorrega").value = resumen.arete;
+      document.getElementById("contenidoTarjeta").innerHTML = construirHtmlTarjeta(resumen);
+      panel.classList.remove("oculto");
+      if (desplazar) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
     function actualizarCamposCondicionales() {
@@ -369,13 +586,72 @@
             <span class="meta">${escaparHtml(partesFecha.join(" · "))}</span><br>
             <span>${escaparHtml(r.nota || "")}</span>
             <div class="acciones">
+              <button type="button" data-tarjeta="${escaparHtml(r.arete)}">Tarjeta</button>
               <button type="button" class="sec" data-editar="${escaparHtml(r.id)}">Editar</button>
               <button type="button" class="peligro" data-borrar="${escaparHtml(r.id)}">Eliminar</button>
             </div>
           </div>
         `;
       }).join("");
+
+      actualizarSelectorBorregas();
+      if (areteTarjetaActivo) {
+        abrirTarjeta(areteTarjetaActivo, false);
+      }
     }
+
+    document.getElementById("selectorBorrega").addEventListener("change", (e) => {
+      abrirTarjeta(e.target.value, false);
+    });
+
+    document.getElementById("cerrarTarjeta").addEventListener("click", () => {
+      areteTarjetaActivo = "";
+      document.getElementById("selectorBorrega").value = "";
+      document.getElementById("panelTarjeta").classList.add("oculto");
+    });
+
+    document.getElementById("descargarWord").addEventListener("click", () => {
+      const resumen = obtenerResumenAnimal(areteTarjetaActivo);
+      if (!resumen) return;
+      const cuerpo = construirHtmlTarjeta(resumen);
+      const docHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40" lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Tarjeta de la borrega ${escaparHtml(resumen.arete)}</title>
+  <style>
+    @page { size: letter; margin: 1.5cm; }
+    body { font-family: Arial, sans-serif; color: #1e2a1f; font-size: 11pt; }
+    h2 { color: #2f5233; margin: 0 0 4px; font-size: 15pt; }
+    .meta { color: #4f5e50; font-size: 9.5pt; margin: 0 0 12px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 10pt; }
+    th, td { border: 1px solid #99a89a; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #e9f2ea; color: #2f5233; }
+  </style>
+</head>
+<body>${cuerpo}</body>
+</html>`;
+      const blob = new Blob(["\uFEFF", docHtml], { type: "application/msword;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const limpio = resumen.arete.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tarjeta_borrega_${limpio}.doc`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("imprimirPdf").addEventListener("click", () => {
+      const resumen = obtenerResumenAnimal(areteTarjetaActivo);
+      if (!resumen) return;
+      const tituloOriginal = document.title;
+      const limpio = resumen.arete.replace(/[^a-zA-Z0-9_-]/g, "_");
+      document.title = `tarjeta_borrega_${limpio}`;
+      window.print();
+      document.title = tituloOriginal;
+    });
 
     document.getElementById("raza").addEventListener("change", actualizarCamposCondicionales);
     document.getElementById("evento").addEventListener("change", actualizarCamposCondicionales);
@@ -455,6 +731,12 @@
     document.getElementById("cancelarEdicion").addEventListener("click", limpiarFormulario);
 
     document.getElementById("lista").addEventListener("click", (e) => {
+      const btnTarjeta = e.target.closest("[data-tarjeta]");
+      if (btnTarjeta) {
+        abrirTarjeta(btnTarjeta.getAttribute("data-tarjeta"), true);
+        return;
+      }
+
       const btnEditar = e.target.closest("[data-editar]");
       if (btnEditar) {
         const id = btnEditar.getAttribute("data-editar");
