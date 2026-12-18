@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ovinomexapp</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#2f5233">
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f6f7f2;
+      color: #1e2a1f;
+    }
+    h1 {
+      font-size: 1.35rem;
+      margin: 0 0 12px;
+      color: #2f5233;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge-v {
+      font-size: .78rem;
+      font-weight: 700;
+      background: #2f5233;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    h2 {
+      font-size: 1.1rem;
+      margin: 0 0 8px;
+      color: #2f5233;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+    }
+    label {
+      display: block;
+      font-size: .9rem;
+      font-weight: 600;
+      margin: 10px 0 4px;
+    }
+    input, select, button {
+      width: 100%;
+      min-height: 48px;
+      box-sizing: border-box;
+      font-size: 1rem;
+      border-radius: 10px;
+    }
+    input, select {
+      border: 1px solid #c5cec6;
+      padding: 0 12px;
+      background: #fff;
+    }
+    input:disabled, select:disabled {
+      background: #ecefe9;
+      color: #6b766c;
+      cursor: not-allowed;
+    }
+    button {
+      border: none;
+      background: #2f5233;
+      color: #fff;
+      font-weight: 700;
+      margin-top: 12px;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #9aa69b;
+      cursor: not-allowed;
+    }
+    .sec {
+      background: #5a6d5c;
+    }
+    .peligro {
+      background: #9e2a2b;
+    }
+    .oculto {
+      display: none;
+    }
+    .aviso-parto {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #e9f2ea;
+      border: 1px solid #b9d4bc;
+      color: #1f3d23;
+      font-size: .9rem;
+      font-weight: 600;
+    }
+    .aviso-estado {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f4f6f0;
+      border: 1px solid #cfd8cf;
+      color: #2f4331;
+      font-size: .88rem;
+      font-weight: 600;
+    }
+    .filtros {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0 4px;
+    }
+    .item {
+      border-bottom: 1px solid #e6ebe6;
+      padding: 10px 0;
+      font-size: .95rem;
+    }
+    .item:last-child {
+      border-bottom: none;
+    }
+    .acciones {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .acciones button {
+      min-height: 40px;
+      margin-top: 0;
+      font-size: .85rem;
+      padding: 0 6px;
+    }
+    .botones-doc {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .botones-doc button {
+      margin-top: 0;
+      min-height: 44px;
+      font-size: .92rem;
+    }
+    .meta {
+      color: #4f5e50;
+      font-size: .85rem;
+    }
+    .tarjeta-resumen {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: .9rem;
+    }
+    .tarjeta-resumen th,
+    .tarjeta-resumen td {
+      border: 1px solid #d5ddd6;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .tarjeta-resumen th {
+      background: #eef3ee;
+      color: #2f5233;
+      font-weight: 700;
+    }
+    .tabla-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #panelTarjeta {
+        display: block !important;
+        box-shadow: none;
+        border: 1px solid #999;
+        margin: 0;
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1 class="no-print">ovinomexapp <span class="badge-v">V3</span></h1>
+
+  <div class="card no-print">
+    <label for="evento">Evento</label>
+    <select id="evento">
+      <option value="Ingreso al sistema">Ingreso al sistema</option>
+      <option value="Monta Natural">Monta Natural</option>
+      <option value="Inseminación">Inseminación</option>
+      <option value="Aborto">Aborto</option>
+      <option value="Parto">Parto</option>
+      <option value="Muerte lactante">Muerte lactante</option>
+      <option value="Muerte materna">Muerte materna</option>
+      <option value="Muerte">Muerte</option>
+      <option value="Vacunación">Vacunación</option>
+      <option value="Desparasitación">Desparasitación</option>
+    </select>
+
+    <label for="arete">Arete / ID</label>
+    <input id="arete" list="listaAretes" placeholder="Ej. OV-014">
+    <datalist id="listaAretes"></datalist>
+
+    <div id="estadoArete" class="aviso-estado"></div>
+
+    <div id="bloqueIngreso">
+      <label for="fechaIngreso">Fecha de ingreso al sistema</label>
+      <input id="fechaIngreso" type="date">
+    </div>
+
+    <div id="bloqueFechaEvento" class="oculto">
+      <label for="fechaEvento">Fecha del evento</label>
+      <input id="fechaEvento" type="date">
+    </div>
+
+    <div id="vistaParto" class="aviso-parto oculto"></div>
+
+    <label for="grupo">Categoría</label>
+    <select id="grupo">
+      <option value="Vientre">Vientre</option>
+      <option value="Semental">Semental</option>
+      <option value="Cordero">Cordero</option>
+      <option value="Reemplazo">Reemplazo</option>
+    </select>
+
+    <label for="raza">Raza o cruza</label>
+    <select id="raza">
+      <option value="Pelibuey">Pelibuey</option>
+      <option value="Katahdin">Katahdin</option>
+      <option value="Blackbelly">Blackbelly</option>
+      <option value="Dorper">Dorper</option>
+      <option value="Dorper Blanco">Dorper Blanco</option>
+      <option value="Saint Croix">Saint Croix</option>
+      <option value="Damara">Damara</option>
+      <option value="Santa Inés">Santa Inés</option>
+      <option value="Pelifolk">Pelifolk</option>
+      <option value="Suffolk">Suffolk</option>
+      <option value="Hampshire">Hampshire</option>
+      <option value="Charollais">Charollais</option>
+      <option value="Texel">Texel</option>
+      <option value="Dorset">Dorset</option>
+      <option value="Ile de France">Ile de France</option>
+      <option value="Romanov">Romanov</option>
+      <option value="Rambouillet">Rambouillet</option>
+      <option value="Merino">Merino</option>
+      <option value="Debouillet">Debouillet</option>
+      <option value="Corriedale">Corriedale</option>
+      <option value="Lincoln">Lincoln</option>
+      <option value="Romney Marsh">Romney Marsh</option>
+      <option value="Criolla">Criolla</option>
+      <option value="East Friesian">East Friesian</option>
+      <option value="Lacaune">Lacaune</option>
+      <option value="Multirracial">Multirracial</option>
+      <option value="Encaste">Encaste</option>
+    </select>
+
+    <div id="bloqueEncaste" class="oculto">
+      <label for="encasteDetalle">Especificar encaste</label>
+      <input id="encasteDetalle" placeholder="Ej. Romanov x Charollais">
+    </div>
+
+    <label for="peso">Peso (kg)</label>
+    <input id="peso" type="number" inputmode="decimal" min="0" step="0.1" placeholder="Ej. 38.5">
+
+    <label for="nota">Notas (crías, producto, dosis, observaciones)</label>
+    <input id="nota" placeholder="Ej. Parto doble, buena lactancia">
+
+    <button id="guardar">Dar de alta ingreso al sistema</button>
+    <button id="cancelarEdicion" class="sec oculto">Cancelar edición</button>
+    <button id="exportar" class="sec">Exportar CSV (Excel)</button>
+    <button id="exportarJson" class="sec">Descargar respaldo JSON</button>
+    <button id="importarBtn" class="sec">Importar respaldo JSON o CSV</button>
+    <input id="archivoImportar" type="file" accept=".json,.csv" class="oculto">
+  </div>
+
+  <div class="card no-print">
+    <h2>Tarjeta de la borrega</h2>
+    <label for="selectorBorrega">Selecciona un arete para ver su historial</label>
+    <select id="selectorBorrega">
+      <option value="">-- Elige un arete --</option>
+    </select>
+  </div>
+
+  <div id="panelTarjeta" class="card oculto">
+    <div id="contenidoTarjeta"></div>
+    <button id="agregarEventoTarjeta" type="button" class="no-print">+ Agregar nuevo evento a este arete</button>
+    <div class="botones-doc no-print">
+      <button id="imprimirPdf" type="button">Imprimir / PDF</button>
+      <button id="cerrarTarjeta" type="button" class="sec">Cerrar tarjeta</button>
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <strong>Registros guardados (<span id="total">0</span>)</strong>
+    <div class="filtros">
+      <input id="buscarArete" type="search" placeholder="Buscar arete...">
+      <select id="filtroGrupo">
+        <option value="">Todas las categorías</option>
+        <option value="Vientre">Vientre</option>
+        <option value="Semental">Semental</option>
+        <option value="Cordero">Cordero</option>
+        <option value="Reemplazo">Reemplazo</option>
+      </select>
+    </div>
+    <div id="lista"></div>
+  </div>
+
+  <script>
+    const KEY = "ovinos_registros_v1";
+    const DIAS_GESTACION = 155;
+    const EVENTO_INGRESO = "Ingreso al sistema";
+    const EVENTOS_SERVICIO = new Set(["Monta Natural", "Inseminación"]);
+    let indiceEdicion = null;
+    let areteTarjetaActivo = "";
+    let ultimoAreteAutocompletado = "";
+
+    function fechaLocalHoy() {
+      const hoy = new Date();
+      const anio = hoy.getFullYear();
+      const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+      const dia = String(hoy.getDate()).padStart(2, "0");
+      return `${anio}-${mes}-${dia}`;
+    }
+
+    function sumarDiasLocal(fechaISO, dias) {
+      if (!fechaISO || !/^\d{4}-\d{2}-\d{2}$/.test(fechaISO)) return "";
+      const [a, m, d] = fechaISO.split("-").map(Number);
+      const dt = new Date(a, m - 1, d);
+      dt.setDate(dt.getDate() + dias);
+      const anio = dt.getFullYear();
+      const mes = String(dt.getMonth() + 1).padStart(2, "0");
+      const dia = String(dt.getDate()).padStart(2, "0");
+      return `${anio}-${mes}-${dia}`;
+    }
+
+    function calcularPartoProbable(evento, fechaEvento) {
+      if (!EVENTOS_SERVICIO.has(evento)) return "";
+      return sumarDiasLocal(fechaEvento, DIAS_GESTACION);
+    }
+
+    function generarId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escaparHtml(texto) {
+      return String(texto ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    const escribir = (datos) => localStorage.setItem(KEY, JSON.stringify(datos));
+
+    function leer() {
+      const crudos = JSON.parse(localStorage.getItem(KEY) || "[]");
+      let cambio = false;
+      const normalizados = crudos.map((r) => {
+        const copia = { ...r };
+        if (!copia.id) {
+          copia.id = generarId();
+          cambio = true;
+        }
+        if (!copia.fechaEvento) {
+          copia.fechaEvento = copia.fecha || fechaLocalHoy();
+          cambio = true;
+        }
+        if (!copia.fecha) {
+          copia.fecha = copia.fechaEvento;
+          cambio = true;
+        }
+        if (!copia.fechaIngreso) {
+          copia.fechaIngreso = copia.fechaEvento;
+          cambio = true;
+        }
+        if (copia.evento === undefined) {
+          copia.evento = "";
+          cambio = true;
+        }
+        if (copia.fechaProbableParto === undefined) {
+          copia.fechaProbableParto = calcularPartoProbable(copia.evento, copia.fechaEvento);
+          cambio = true;
+        }
+        return copia;
+      });
+      if (cambio) escribir(normalizados);
+      return normalizados;
+    }
+
+    function buscarIngresoPorArete(areteTexto) {
+      const clave = String(areteTexto || "").trim().toLowerCase();
+      if (!clave) return null;
+      const coincidencias = leer().filter(
+        (r) => String(r.arete || "").trim().toLowerCase() === clave
+      );
+      if (!coincidencias.length) return null;
+      const ingresoExplicito = coincidencias.find((r) => r.evento === EVENTO_INGRESO);
+      return ingresoExplicito || coincidencias[coincidencias.length - 1];
+    }
+
+    function obtenerResumenAnimal(areteBuscado) {
+      const clave = String(areteBuscado || "").trim().toLowerCase();
+      if (!clave) return null;
+      const historial = leer()
+        .filter((r) => String(r.arete || "").trim().toLowerCase() === clave)
+        .sort((a, b) => {
+          const fa = a.fechaEvento || a.fecha || "";
+          const fb = b.fechaEvento || b.fecha || "";
+          if (fa !== fb) return fa.localeCompare(fb);
+          if (a.evento === EVENTO_INGRESO && b.evento !== EVENTO_INGRESO) return -1;
+          if (b.evento === EVENTO_INGRESO && a.evento !== EVENTO_INGRESO) return 1;
+          return 0;
+        });
+      if (!historial.length) return null;
+
+      const conDatos = [...historial].reverse().find((r) => r.evento !== EVENTO_INGRESO) || historial[historial.length - 1];
+      const ingresoReg = historial.find((r) => r.evento === EVENTO_INGRESO);
+      const fechasIngreso = historial
+        .map((r) => r.fechaIngreso || r.fechaEvento || r.fecha)
+        .filter(Boolean)
+        .sort();
+      const conPeso = historial.filter((r) => r.peso !== "" && r.peso !== null && r.peso !== undefined);
+      const ultimoPeso = conPeso.length ? `${conPeso[conPeso.length - 1].peso} kg` : "Sin registro";
+      const serviciosConParto = historial.filter((r) => r.fechaProbableParto);
+      const proximoParto = serviciosConParto.length
+        ? serviciosConParto[serviciosConParto.length - 1].fechaProbableParto
+        : "N/A";
+      const totalPartos = historial.filter((r) => r.evento === "Parto").length;
+      const totalAbortos = historial.filter((r) => r.evento === "Aborto").length;
+
+      return {
+        arete: conDatos.arete || historial[0].arete,
+        categoria: conDatos.grupo || "Sin definir",
+        raza: conDatos.cruza || "Sin definir",
+        fechaIngreso: (ingresoReg && (ingresoReg.fechaIngreso || ingresoReg.fechaEvento)) || fechasIngreso[0] || "-",
+        ultimoPeso,
+        proximoParto,
+        totalEventos: historial.length,
+        totalPartos,
+        totalAbortos,
+        historial
+      };
+    }
+
+    function construirHtmlTarjeta(resumen) {
+      const filasEventos = resumen.historial.map((r) => {
+        const pesoCelda =
+          r.peso !== "" && r.peso !== null && r.peso !== undefined ? `${r.peso} kg` : "-";
+        const fpp = r.fechaProbableParto || "-";
+        return `
+          <tr>
+            <td>${escaparHtml(r.fechaEvento || r.fecha)}</td>
+            <td>${escaparHtml(r.evento || "Registro general")}</td>
+            <td>${escaparHtml(pesoCelda)}</td>
+            <td>${escaparHtml(fpp)}</td>
+            <td>${escaparHtml(r.nota || "")}</td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <h2>Tarjeta de la borrega · Arete ${escaparHtml(resumen.arete)}</h2>
+        <p class="meta">ovinomexapp V3 · Generada el ${escaparHtml(fechaLocalHoy())}</p>
+        <table class="tarjeta-resumen">
+          <tr>
+            <th>Arete / ID</th>
+            <td>${escaparHtml(resumen.arete)}</td>
+            <th>Categoría</th>
+            <td>${escaparHtml(resumen.categoria)}</td>
+          </tr>
+          <tr>
+            <th>Raza o cruza</th>
+            <td>${escaparHtml(resumen.raza)}</td>
+            <th>Fecha de ingreso</th>
+            <td>${escaparHtml(resumen.fechaIngreso)}</td>
+          </tr>
+          <tr>
+            <th>Último peso</th>
+            <td>${escaparHtml(resumen.ultimoPeso)}</td>
+            <th>Parto probable (+155 d)</th>
+            <td>${escaparHtml(resumen.proximoParto)}</td>
+          </tr>
+          <tr>
+            <th>Partos / Abortos</th>
+            <td>${resumen.totalPartos} / ${resumen.totalAbortos}</td>
+            <th>Total de eventos</th>
+            <td>${resumen.totalEventos}</td>
+          </tr>
+        </table>
+        <div class="tabla-scroll">
+          <table class="tarjeta-resumen">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Evento</th>
+                <th>Peso</th>
+                <th>Parto prob.</th>
+                <th>Notas</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filasEventos}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function actualizarSelectorBorregas() {
+      const sel = document.getElementById("selectorBorrega");
+      const datalist = document.getElementById("listaAretes");
+      const mapa = new Map();
+      leer().forEach((r) => {
+        const a = String(r.arete || "").trim();
+        if (!a) return;
+        const k = a.toLowerCase();
+        if (!mapa.has(k)) mapa.set(k, a);
+      });
+      const aretes = Array.from(mapa.values()).sort((a, b) =>
+        a.localeCompare(b, "es", { numeric: true })
+      );
+      const actual = areteTarjetaActivo || sel.value;
+      sel.innerHTML =
+        `<option value="">-- Elige un arete --</option>` +
+        aretes
+          .map((a) => `<option value="${escaparHtml(a)}">${escaparHtml(a)}</option>`)
+          .join("");
+      datalist.innerHTML = aretes
+        .map((a) => `<option value="${escaparHtml(a)}"></option>`)
+        .join("");
+      if (actual && aretes.includes(actual)) {
+        sel.value = actual;
+      }
+    }
+
+    function abrirTarjeta(arete, desplazar = true) {
+      const resumen = obtenerResumenAnimal(arete);
+      const panel = document.getElementById("panelTarjeta");
+      if (!resumen) {
+        areteTarjetaActivo = "";
+        panel.classList.add("oculto");
+        return;
+      }
+      areteTarjetaActivo = resumen.arete;
+      document.getElementById("selectorBorrega").value = resumen.arete;
+      document.getElementById("contenidoTarjeta").innerHTML = construirHtmlTarjeta(resumen);
+      panel.classList.remove("oculto");
+      if (desplazar) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function aplicarRazaEnFormulario(cruzaGuardada) {
+      const select = document.getElementById("raza");
+      const opciones = Array.from(select.options).map((o) => o.value);
+      const valor = String(cruzaGuardada || "").trim();
+      if (!valor) {
+        select.value = "Criolla";
+        document.getElementById("encasteDetalle").value = "";
+      } else if (opciones.includes(valor)) {
+        select.value = valor;
+        document.getElementById("encasteDetalle").value = "";
+      } else {
+        select.value = "Encaste";
+        document.getElementById("encasteDetalle").value = valor;
+      }
+    }
+
+    function actualizarEstadoFormulario() {
+      const evento = document.getElementById("evento").value;
+      const areteTxt = document.getElementById("arete").value.trim();
+      const registroBase = buscarIngresoPorArete(areteTxt);
+      const estaDadoDeAlta = Boolean(registroBase);
+      const esIngreso = evento === EVENTO_INGRESO;
+
+      document.getElementById("bloqueIngreso").classList.toggle("oculto", !esIngreso);
+      document.getElementById("bloqueFechaEvento").classList.toggle("oculto", esIngreso);
+
+      if (!esIngreso && estaDadoDeAlta && !indiceEdicion) {
+        document.getElementById("fechaIngreso").value =
+          registroBase.fechaIngreso || registroBase.fechaEvento || fechaLocalHoy();
+        const claveActual = areteTxt.toLowerCase();
+        if (ultimoAreteAutocompletado !== claveActual) {
+          const resumen = obtenerResumenAnimal(areteTxt);
+          if (resumen) {
+            if (resumen.categoria && resumen.categoria !== "Sin definir") {
+              document.getElementById("grupo").value = resumen.categoria;
+            }
+            if (resumen.raza && resumen.raza !== "Sin definir") {
+              aplicarRazaEnFormulario(resumen.raza);
+            }
+          }
+          ultimoAreteAutocompletado = claveActual;
+        }
+      } else if (!areteTxt) {
+        ultimoAreteAutocompletado = "";
+      }
+
+      const bloquearDetalles = esIngreso || (!estaDadoDeAlta && !indiceEdicion);
+      const campoGrupo = document.getElementById("grupo");
+      const campoRaza = document.getElementById("raza");
+      const campoEncaste = document.getElementById("encasteDetalle");
+      const campoPeso = document.getElementById("peso");
+      const campoNota = document.getElementById("nota");
+      const campoFechaEvento = document.getElementById("fechaEvento");
+      const btnGuardar = document.getElementById("guardar");
+      const aviso = document.getElementById("estadoArete");
+
+      campoGrupo.disabled = bloquearDetalles;
+      campoRaza.disabled = bloquearDetalles;
+      campoEncaste.disabled = bloquearDetalles;
+      campoPeso.disabled = bloquearDetalles;
+      campoNota.disabled = bloquearDetalles;
+      campoFechaEvento.disabled = bloquearDetalles;
+
+      const esEncaste = !bloquearDetalles && campoRaza.value === "Encaste";
+      document.getElementById("bloqueEncaste").classList.toggle("oculto", !esEncaste);
+
+      if (esIngreso) {
+        btnGuardar.disabled = false;
+        btnGuardar.textContent = indiceEdicion
+          ? "Actualizar ingreso al sistema"
+          : "Dar de alta ingreso al sistema";
+        aviso.textContent =
+          "Solo captura el arete y la fecha de ingreso. Los demás campos se desbloquean al darlo de alta.";
+      } else if (!estaDadoDeAlta && !indiceEdicion) {
+        btnGuardar.disabled = true;
+        btnGuardar.textContent = "Primero da de alta el ingreso al sistema";
+        aviso.textContent = areteTxt
+          ? `El arete "${areteTxt}" aún no está dado de alta. Cambia Evento a "Ingreso al sistema" para registrarlo primero.`
+          : 'Escribe un arete ya dado de alta o elige "Ingreso al sistema" para registrar uno nuevo.';
+      } else {
+        btnGuardar.disabled = false;
+        btnGuardar.textContent = indiceEdicion ? "Actualizar registro" : "Guardar evento";
+        aviso.textContent = `Arete activo · Fecha de ingreso: ${document.getElementById("fechaIngreso").value || fechaLocalHoy()}`;
+      }
+
+      const fechaEventoVal = campoFechaEvento.value || fechaLocalHoy();
+      const fpp = !bloquearDetalles ? calcularPartoProbable(evento, fechaEventoVal) : "";
+      const cajaParto = document.getElementById("vistaParto");
+      if (fpp) {
+        cajaParto.textContent = `Fecha probable de parto (+155 días): ${fpp}`;
+        cajaParto.classList.remove("oculto");
+      } else {
+        cajaParto.textContent = "";
+        cajaParto.classList.add("oculto");
+      }
+    }
+
+    function limpiarFormulario(eventoInicial = EVENTO_INGRESO) {
+      indiceEdicion = null;
+      ultimoAreteAutocompletado = "";
+      const hoy = fechaLocalHoy();
+      document.getElementById("evento").value = eventoInicial;
+      document.getElementById("fechaIngreso").value = hoy;
+      document.getElementById("fechaEvento").value = hoy;
+      document.getElementById("arete").value = "";
+      document.getElementById("encasteDetalle").value = "";
+      document.getElementById("peso").value = "";
+      document.getElementById("nota").value = "";
+      document.getElementById("cancelarEdicion").classList.add("oculto");
+      actualizarEstadoFormulario();
+    }
+
+    function pintar() {
+      const datos = leer();
+      const texto = document.getElementById("buscarArete").value.trim().toLowerCase();
+      const cat = document.getElementById("filtroGrupo").value;
+
+      const filtrados = datos.filter((r) => {
+        const okArete = !texto || String(r.arete || "").toLowerCase().includes(texto);
+        const okCat = !cat || r.grupo === cat;
+        return okArete && okCat;
+      });
+
+      document.getElementById("total").textContent =
+        filtrados.length === datos.length
+          ? `${datos.length}`
+          : `${filtrados.length} de ${datos.length}`;
+
+      document.getElementById("lista").innerHTML = filtrados.map((r) => {
+        const esIngreso = r.evento === EVENTO_INGRESO;
+        const pesoTexto =
+          r.peso !== "" && r.peso !== null && r.peso !== undefined ? `${r.peso} kg` : "- kg";
+        const fIngreso = r.fechaIngreso || r.fecha;
+        const fEvento = r.fechaEvento || r.fecha;
+        const fCaptura = r.fecha;
+        const partesFecha = esIngreso
+          ? [`Ingreso: ${fIngreso}`]
+          : [`Ingreso: ${fIngreso}`, `Evento: ${fEvento}`];
+        if (fEvento !== fCaptura) partesFecha.push(`Captura: ${fCaptura}`);
+        const encabezado = esIngreso
+          ? `<strong>${escaparHtml(r.arete)}</strong> · Alta en el sistema`
+          : `<strong>${escaparHtml(r.arete)}</strong> · ${escaparHtml(r.grupo)} · ${escaparHtml(pesoTexto)}`;
+        const lineaRaza = esIngreso ? "" : `<span>${escaparHtml(r.cruza || "Sin raza")}</span><br>`;
+        const lineaEvento = r.evento ? `<strong>${escaparHtml(r.evento)}</strong><br>` : "";
+        const lineaParto = r.fechaProbableParto
+          ? `<span class="meta">Parto probable (+155 d): <strong>${escaparHtml(r.fechaProbableParto)}</strong></span><br>`
+          : "";
+        const lineaNota = r.nota ? `<span>${escaparHtml(r.nota)}</span>` : "";
+
+        return `
+          <div class="item">
+            ${encabezado}<br>
+            ${lineaRaza}
+            ${lineaEvento}
+            ${lineaParto}
+            <span class="meta">${escaparHtml(partesFecha.join(" · "))}</span><br>
+            ${lineaNota}
+            <div class="acciones">
+              <button type="button" data-tarjeta="${escaparHtml(r.arete)}">Tarjeta</button>
+              <button type="button" class="sec" data-editar="${escaparHtml(r.id)}">Editar</button>
+              <button type="button" class="peligro" data-borrar="${escaparHtml(r.id)}">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      actualizarSelectorBorregas();
+      if (areteTarjetaActivo) {
+        abrirTarjeta(areteTarjetaActivo, false);
+      }
+    }
+
+    document.getElementById("selectorBorrega").addEventListener("change", (e) => {
+      abrirTarjeta(e.target.value, false);
+    });
+
+    document.getElementById("agregarEventoTarjeta").addEventListener("click", () => {
+      if (!areteTarjetaActivo) return;
+      indiceEdicion = null;
+      ultimoAreteAutocompletado = "";
+      document.getElementById("evento").value = "Monta Natural";
+      document.getElementById("arete").value = areteTarjetaActivo;
+      document.getElementById("fechaEvento").value = fechaLocalHoy();
+      document.getElementById("peso").value = "";
+      document.getElementById("nota").value = "";
+      document.getElementById("cancelarEdicion").classList.add("oculto");
+      actualizarEstadoFormulario();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("cerrarTarjeta").addEventListener("click", () => {
+      areteTarjetaActivo = "";
+      document.getElementById("selectorBorrega").value = "";
+      document.getElementById("panelTarjeta").classList.add("oculto");
+    });
+
+    document.getElementById("imprimirPdf").addEventListener("click", () => {
+      const resumen = obtenerResumenAnimal(areteTarjetaActivo);
+      if (!resumen) return;
+      const tituloOriginal = document.title;
+      const limpio = resumen.arete.replace(/[^a-zA-Z0-9_-]/g, "_");
+      document.title = `tarjeta_borrega_${limpio}`;
+      window.print();
+      document.title = tituloOriginal;
+    });
+
+    document.getElementById("evento").addEventListener("change", actualizarEstadoFormulario);
+    document.getElementById("arete").addEventListener("input", actualizarEstadoFormulario);
+    document.getElementById("raza").addEventListener("change", actualizarEstadoFormulario);
+    document.getElementById("fechaIngreso").addEventListener("input", actualizarEstadoFormulario);
+    document.getElementById("fechaEvento").addEventListener("input", actualizarEstadoFormulario);
+
+    document.getElementById("guardar").addEventListener("click", () => {
+      const evento = document.getElementById("evento").value;
+      const arete = document.getElementById("arete").value.trim();
+      if (!arete) return alert("Escribe el arete o ID del animal.");
+
+      const datos = leer();
+
+      if (evento === EVENTO_INGRESO) {
+        const fechaIngreso = document.getElementById("fechaIngreso").value || fechaLocalHoy();
+        const yaExiste = datos.find(
+          (r) =>
+            r.id !== indiceEdicion &&
+            r.evento === EVENTO_INGRESO &&
+            String(r.arete || "").trim().toLowerCase() === arete.toLowerCase()
+        );
+        if (yaExiste) {
+          alert(`El arete "${arete}" ya tiene registro de ingreso al sistema. Ahora puedes capturar sus eventos.`);
+          document.getElementById("evento").value = "Monta Natural";
+          actualizarEstadoFormulario();
+          return;
+        }
+
+        const nuevoIngreso = {
+          id: indiceEdicion || generarId(),
+          fecha: fechaLocalHoy(),
+          fechaIngreso,
+          fechaEvento: fechaIngreso,
+          arete,
+          grupo: "",
+          cruza: "",
+          evento: EVENTO_INGRESO,
+          fechaProbableParto: "",
+          peso: "",
+          nota: "Alta en el sistema"
+        };
+
+        if (indiceEdicion) {
+          const idx = datos.findIndex((r) => r.id === indiceEdicion);
+          if (idx !== -1) datos[idx] = { ...datos[idx], ...nuevoIngreso };
+        } else {
+          datos.unshift(nuevoIngreso);
+        }
+
+        escribir(datos);
+        indiceEdicion = null;
+        ultimoAreteAutocompletado = "";
+        document.getElementById("cancelarEdicion").classList.add("oculto");
+        document.getElementById("evento").value = "Monta Natural";
+        document.getElementById("arete").value = arete;
+        document.getElementById("fechaIngreso").value = fechaIngreso;
+        document.getElementById("fechaEvento").value = fechaLocalHoy();
+        pintar();
+        actualizarEstadoFormulario();
+        return;
+      }
+
+      const registroBase = buscarIngresoPorArete(arete);
+      if (!registroBase && !indiceEdicion) {
+        return alert('Primero da de alta el animal con el evento "Ingreso al sistema".');
+      }
+
+      const razaSel = document.getElementById("raza").value;
+      const detalleEncaste = document.getElementById("encasteDetalle").value.trim();
+      if (razaSel === "Encaste" && !detalleEncaste) {
+        return alert("Especifica el encaste (por ejemplo, Romanov x Charollais).");
+      }
+      const cruza = razaSel === "Encaste" ? detalleEncaste : razaSel;
+
+      const peso = document.getElementById("peso").value.trim();
+      if (peso !== "" && (!Number.isFinite(Number(peso)) || Number(peso) < 0)) {
+        return alert("El peso no puede ser negativo.");
+      }
+
+      const fechaEvento = document.getElementById("fechaEvento").value || fechaLocalHoy();
+      const fechaIngreso =
+        (registroBase && (registroBase.fechaIngreso || registroBase.fechaEvento)) ||
+        document.getElementById("fechaIngreso").value ||
+        fechaEvento;
+      const grupo = document.getElementById("grupo").value;
+      const fechaProbableParto = calcularPartoProbable(evento, fechaEvento);
+      const nota = document.getElementById("nota").value.trim();
+
+      if (indiceEdicion) {
+        const idx = datos.findIndex((r) => r.id === indiceEdicion);
+        if (idx !== -1) {
+          datos[idx] = {
+            ...datos[idx],
+            fechaIngreso,
+            fechaEvento,
+            arete,
+            grupo,
+            cruza,
+            evento,
+            fechaProbableParto,
+            peso,
+            nota
+          };
+        }
+      } else {
+        datos.unshift({
+          id: generarId(),
+          fecha: fechaLocalHoy(),
+          fechaIngreso,
+          fechaEvento,
+          arete,
+          grupo,
+          cruza,
+          evento,
+          fechaProbableParto,
+          peso,
+          nota
+        });
+      }
+
+      escribir(datos);
+      limpiarFormulario("Monta Natural");
+      pintar();
+    });
+
+    document.getElementById("cancelarEdicion").addEventListener("click", () => {
+      limpiarFormulario(EVENTO_INGRESO);
+    });
+
+    document.getElementById("lista").addEventListener("click", (e) => {
+      const btnTarjeta = e.target.closest("[data-tarjeta]");
+      if (btnTarjeta) {
+        abrirTarjeta(btnTarjeta.getAttribute("data-tarjeta"), true);
+        return;
+      }
+
+      const btnEditar = e.target.closest("[data-editar]");
+      if (btnEditar) {
+        const id = btnEditar.getAttribute("data-editar");
+        const reg = leer().find((r) => r.id === id);
+        if (!reg) return;
+        indiceEdicion = id;
+        ultimoAreteAutocompletado = String(reg.arete || "").trim().toLowerCase();
+        document.getElementById("evento").value = reg.evento || "Monta Natural";
+        document.getElementById("arete").value = reg.arete || "";
+        document.getElementById("fechaIngreso").value = reg.fechaIngreso || reg.fecha || fechaLocalHoy();
+        document.getElementById("fechaEvento").value = reg.fechaEvento || reg.fecha || fechaLocalHoy();
+        if (reg.evento !== EVENTO_INGRESO) {
+          document.getElementById("grupo").value = reg.grupo || "Vientre";
+          aplicarRazaEnFormulario(reg.cruza);
+          document.getElementById("peso").value = reg.peso ?? "";
+          document.getElementById("nota").value = reg.nota || "";
+        }
+        document.getElementById("cancelarEdicion").classList.remove("oculto");
+        actualizarEstadoFormulario();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      const btnBorrar = e.target.closest("[data-borrar]");
+      if (btnBorrar) {
+        const id = btnBorrar.getAttribute("data-borrar");
+        const datos = leer();
+        const reg = datos.find((r) => r.id === id);
+        if (!reg) return;
+        if (!confirm(`¿Eliminar el registro del arete ${reg.arete}?`)) return;
+        escribir(datos.filter((r) => r.id !== id));
+        if (indiceEdicion === id) limpiarFormulario(EVENTO_INGRESO);
+        pintar();
+      }
+    });
+
+    document.getElementById("buscarArete").addEventListener("input", pintar);
+    document.getElementById("filtroGrupo").addEventListener("change", pintar);
+
+    function celdaCSV(valor, esNumero = false) {
+      if (valor === null || valor === undefined || valor === "") return "";
+      if (esNumero) {
+        const n = Number(valor);
+        if (Number.isFinite(n)) return String(n);
+      }
+      return `"${String(valor).replace(/"/g, '""')}"`;
+    }
+
+    document.getElementById("exportar").addEventListener("click", () => {
+      const datos = leer();
+      if (!datos.length) return alert("Aún no hay registros para exportar.");
+
+      const encabezados = [
+        "Fecha_ingreso",
+        "Fecha_evento",
+        "Fecha_captura",
+        "Arete",
+        "Categoria",
+        "Raza_cruza",
+        "Evento",
+        "Fecha_probable_parto",
+        "Peso_kg",
+        "Nota"
+      ];
+      const lineas = [encabezados.join(";")];
+
+      datos.forEach((r) => {
+        const fpp = r.fechaProbableParto || calcularPartoProbable(r.evento, r.fechaEvento || r.fecha);
+        lineas.push([
+          celdaCSV(r.fechaIngreso || r.fecha),
+          celdaCSV(r.fechaEvento || r.fecha),
+          celdaCSV(r.fecha),
+          celdaCSV(r.arete),
+          celdaCSV(r.grupo),
+          celdaCSV(r.cruza),
+          celdaCSV(r.evento || ""),
+          celdaCSV(fpp),
+          celdaCSV(r.peso, true),
+          celdaCSV(r.nota)
+        ].join(";"));
+      });
+
+      const csv = "\uFEFF" + lineas.join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ovinomex_v3_respaldo_${fechaLocalHoy()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("exportarJson").addEventListener("click", () => {
+      const datos = leer();
+      if (!datos.length) return alert("Aún no hay registros para respaldar.");
+      const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ovinomex_v3_respaldo_${fechaLocalHoy()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function partirLineaCSV(linea, separador) {
+      const salida = [];
+      let actual = "";
+      let enComillas = false;
+      for (let i = 0; i < linea.length; i++) {
+        const ch = linea[i];
+        if (enComillas) {
+          if (ch === '"' && linea[i + 1] === '"') {
+            actual += '"';
+            i++;
+          } else if (ch === '"') {
+            enComillas = false;
+          } else {
+            actual += ch;
+          }
+        } else if (ch === '"') {
+          enComillas = true;
+        } else if (ch === separador) {
+          salida.push(actual);
+          actual = "";
+        } else {
+          actual += ch;
+        }
+      }
+      salida.push(actual);
+      return salida;
+    }
+
+    function claveUnica(r) {
+      return `${r.fechaIngreso || r.fecha}|${r.fechaEvento || r.fecha}|${r.arete}|${r.grupo}|${r.evento || ""}|${r.peso}|${r.nota}`;
+    }
+
+    document.getElementById("importarBtn").addEventListener("click", () => {
+      document.getElementById("archivoImportar").click();
+    });
+
+    document.getElementById("archivoImportar").addEventListener("change", (e) => {
+      const archivo = e.target.files[0];
+      if (!archivo) return;
+
+      const lector = new FileReader();
+      lector.onload = () => {
+        try {
+          const contenido = String(lector.result || "").replace(/^\uFEFF/, "").trim();
+          let entrantes = [];
+
+          if (archivo.name.toLowerCase().endsWith(".json") || contenido.startsWith("[")) {
+            const parsed = JSON.parse(contenido);
+            if (!Array.isArray(parsed)) throw new Error("JSON inválido");
+            entrantes = parsed;
+          } else {
+            const lineas = contenido.split(/\r?\n/).filter((l) => l.trim() !== "");
+            if (lineas.length < 2) throw new Error("CSV vacío");
+            const sep = lineas[0].includes(";") ? ";" : ",";
+            const cols = partirLineaCSV(lineas[0], sep).map((c) => c.trim().toLowerCase());
+            const esV3 = cols.includes("fecha_ingreso");
+            const esV2 = cols.includes("fecha_evento");
+
+            for (let i = 1; i < lineas.length; i++) {
+              const v = partirLineaCSV(lineas[i], sep);
+              if (esV3) {
+                const fi = (v[0] || "").trim() || fechaLocalHoy();
+                const fe = (v[1] || "").trim() || fi;
+                const fc = (v[2] || "").trim() || fe;
+                const ev = (v[6] || "").trim();
+                const fpp = (v[7] || "").trim() || calcularPartoProbable(ev, fe);
+                entrantes.push({
+                  fechaIngreso: fi,
+                  fechaEvento: fe,
+                  fecha: fc,
+                  arete: (v[3] || "").trim(),
+                  grupo: (v[4] || "").trim(),
+                  cruza: (v[5] || "").trim(),
+                  evento: ev,
+                  fechaProbableParto: fpp,
+                  peso: (v[8] || "").trim(),
+                  nota: (v[9] || "").trim()
+                });
+              } else if (esV2) {
+                const fe = (v[0] || "").trim() || fechaLocalHoy();
+                entrantes.push({
+                  fechaIngreso: fe,
+                  fechaEvento: fe,
+                  fecha: (v[1] || "").trim() || fe,
+                  arete: (v[2] || "").trim(),
+                  grupo: (v[3] || "").trim() || "Vientre",
+                  cruza: (v[4] || "").trim(),
+                  evento: "",
+                  fechaProbableParto: "",
+                  peso: (v[5] || "").trim(),
+                  nota: (v[6] || "").trim()
+                });
+              } else {
+                const f = (v[0] || "").trim() || fechaLocalHoy();
+                entrantes.push({
+                  fechaIngreso: f,
+                  fechaEvento: f,
+                  fecha: f,
+                  arete: (v[1] || "").trim(),
+                  grupo: (v[2] || "").trim() || "Vientre",
+                  cruza: (v[3] || "").trim(),
+                  evento: "",
+                  fechaProbableParto: "",
+                  peso: (v[4] || "").trim(),
+                  nota: (v[5] || "").trim()
+                });
+              }
+            }
+          }
+
+          const actuales = leer();
+          const ids = new Set(actuales.map((r) => r.id));
+          const firmas = new Set(actuales.map(claveUnica));
+          let agregados = 0;
+
+          entrantes.forEach((item) => {
+            if (!item || !item.arete) return;
+            const fe = item.fechaEvento || item.fecha || fechaLocalHoy();
+            const fi = item.fechaIngreso || fe;
+            const ev = item.evento || "";
+            const nuevo = {
+              id: item.id || generarId(),
+              fecha: item.fecha || fe,
+              fechaIngreso: fi,
+              fechaEvento: fe,
+              arete: String(item.arete).trim(),
+              grupo: item.grupo ?? "",
+              cruza: item.cruza ?? "",
+              evento: ev,
+              fechaProbableParto: item.fechaProbableParto || calcularPartoProbable(ev, fe),
+              peso: item.peso === null || item.peso === undefined ? "" : String(item.peso).trim(),
+              nota: item.nota || ""
+            };
+            const firma = claveUnica(nuevo);
+            if (ids.has(nuevo.id) || firmas.has(firma)) return;
+            actuales.push(nuevo);
+            ids.add(nuevo.id);
+            firmas.add(firma);
+            agregados++;
+          });
+
+          escribir(actuales);
+          pintar();
+          alert(`Importación lista: ${agregados} registros nuevos agregados.`);
+        } catch {
+          alert("No se pudo leer el archivo. Usa un respaldo .json o .csv de esta app.");
+        } finally {
+          e.target.value = "";
+        }
+      };
+      lector.readAsText(archivo, "UTF-8");
+    });
+
+    limpiarFormulario(EVENTO_INGRESO);
+    pintar();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js");
+      });
+    }
+  </script>
+</body>
+</html>
