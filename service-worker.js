@@ -1,4 +1,4 @@
-const CACHE_NAME = "ovinomex-V3";
+const CACHE_NAME = "ovinomex-V4";
 const ASSETS = [
   "./",
   "./index.html",
