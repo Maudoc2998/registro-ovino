@@ -132,6 +132,17 @@
 
     .status-msg.err { color:var(--danger); }
     .hidden { display:none !important; }
+    .table-wrap { overflow-x:auto; margin-top:8px; }
+    table { width:100%; border-collapse:collapse; font-size:.88rem; }
+    th, td { padding:7px 8px; border-bottom:1px solid var(--border); text-align:left; }
+    .checks { display:flex; flex-wrap:wrap; gap:10px; }
+    .check-item { display:inline-flex; align-items:center; gap:6px; font-weight:500; }
+    .check-item input { width:auto; }
+    .record-card { margin-top:10px; padding:12px; border:1px solid var(--border); border-radius:10px; background:#fafcfa; }
+    .record-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .info-pill { display:inline-block; margin:2px 4px 4px 0; padding:2px 8px; border-radius:999px; background:var(--soft); color:var(--dark); font-size:.8rem; font-weight:600; }
+    .info-pill.warn { background:#fdf3e7; color:var(--accent); }
+    .muted { color:var(--muted); font-size:.86rem; }
 
     @media print {
       header, .no-print { display:none !important; }
@@ -477,6 +488,19 @@
               </select>
             </div>
             <div>
+              <label for="corderoCrianza">Tipo de crianza / lactancia</label>
+              <select id="corderoCrianza">
+                <option>Con madre</option>
+                <option>Compartida / nodriza</option>
+                <option>Forzada / sujeción</option>
+                <option>Artificial / biberón</option>
+  </select>
+</div>
+</div>
+<div>
+            
+
+            
               <label for="corderoPlanDestete">Plan de destete</label>
               <select id="corderoPlanDestete">
                 <option value="precoz">Destete precoz: 45 a 60 días</option>
@@ -1000,7 +1024,13 @@
     if (!r || r.evento === "Ingreso al sistema") return;
 
     editingEventId = r.id;
-    cargarAretesActivos();
+    cargarAretesActivos();    if (![...$("eventoArete").options].some(o => o.value === r.arete)) {
+      $("eventoArete").insertAdjacentHTML(
+        "beforeend",
+        `<option value="${esc(r.arete)}">${esc(r.arete)}</option>`
+      );
+    }
+
     $("eventoArete").value = r.arete;
     $("eventoTipo").value = r.evento;
     $("eventoFecha").value = r.fechaEvento;
@@ -1309,6 +1339,15 @@
             true);
           return;
         }
+        if (state.borregas.some(r =>
+          tag(r.arete) === tag(cordero.arete) &&
+          r.evento === "Ingreso al sistema"
+        )) {
+          msg($("corderoMsg"),
+            "Ese arete ya tiene ingreso activo en Borregas.",
+            true);
+          return;
+        }
 
         const metrics = calcMetrics(cordero);
         const fecha = today();
@@ -1487,13 +1526,15 @@
       renderTarjeta();
     }
   }
-
   function csvCell(value) {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return String(value);
+    }
     const text = String(value ?? "").replace(/\r?\n/g, " ");
     return `"${text.replace(/"/g, '""')}"`;
   }
 
-  function descargar(nombre, contenido, tipo) {
+   function descargar(nombre, contenido, tipo) {
     const blob = new Blob([contenido], {type: tipo});
     const url = URL.createObjectURL(blob);
     const enlace = document.createElement("a");
@@ -1589,36 +1630,66 @@
               ? importado.corderos.map(normalizeCordero)
               : []
           };
-        } else {
+                } else {
           const filas = texto.split(/\r?\n/).filter(Boolean);
           if (filas.length < 2) throw new Error("CSV vacío");
 
           const separador = filas[0].includes(";") ? ";" : ",";
-          const registros = [];
+          const splitCsv = line => {
+            const out = [];
+            let cur = "", inQ = false;
+            for (let k = 0; k < line.length; k++) {
+              const ch = line[k];
+              if (ch === '"') {
+                if (inQ && line[k + 1] === '"') { cur += '"'; k++; }
+                else { inQ = !inQ; }
+              } else if (ch === separador && !inQ) {
+                out.push(cur); cur = "";
+              } else {
+                cur += ch;
+              }
+            }
+            out.push(cur);
+            return out;
+          };
 
+          const borregas = [];
+          const corderos = [];
           for (let i = 1; i < filas.length; i++) {
-            const columnas = filas[i]
-              .split(separador)
-              .map(value => value.replace(/^"|"$/g, "")
-                .replace(/""/g, '"'));
-
-            if (!columnas[1]) continue;
-
-            registros.push(normalizeBorrega({
-              arete: columnas[1],
-              evento: columnas[2] || "Ingreso al sistema",
-              fechaIngreso: columnas[3] || today(),
-              fechaEvento: columnas[4] || today(),
-              categoria: columnas[5] || "Vientre",
-              raza: columnas[6] || "Pelibuey",
-              encaste: columnas[7] || "",
-              peso: columnas[8] || null,
-              notas: columnas[13] || ""
-            }));
+            const col = splitCsv(filas[i]);
+            if (!col[1]) continue;
+            if (col[0] === "Corderos") {
+              corderos.push(normalizeCordero({
+                arete: col[1],
+                sexo: col[2] || "Hembra",
+                fechaNacimiento: col[3] || today(),
+                planDestete: col[4] || "precoz",
+                estado: col[5] || "Lactante",
+                tipoParto: col[6] || "Sencillo",
+                calostro: col[7] || "Sí",
+                pesoNacimiento: Number(col[8]) || 0,
+                madre: col[11] || "",
+                padre: col[12] || "",
+                observaciones: col[13] || ""
+              }));
+            } else {
+              borregas.push(normalizeBorrega({
+                arete: col[1],
+                evento: col[2] || "Ingreso al sistema",
+                fechaIngreso: col[3] || today(),
+                fechaEvento: col[4] || today(),
+                categoria: col[5] || "Vientre",
+                raza: col[6] || "Pelibuey",
+                encaste: col[7] || "",
+                peso: col[8] === "" ? null : Number(col[8]),
+                notas: col[13] || ""
+              }));
+            }
           }
-
-          state.borregas = registros;
+          state.borregas = borregas;
+          state.corderos = corderos;
         }
+
 
         save();
         location.reload();
@@ -1645,5 +1716,3 @@
 </script>
 </body>
 </html>
-
-
