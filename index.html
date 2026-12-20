@@ -144,11 +144,36 @@
     .info-pill.warn { background:#fdf3e7; color:var(--accent); }
     .muted { color:var(--muted); font-size:.86rem; }
 
-    @media print {
-      header, .no-print { display:none !important; }
-      body { background:#fff; }
-      .panel { border:0; box-shadow:none; }
+        @media print {
+      @page { size: letter portrait; margin: 12mm; }
+      body * { visibility: hidden !important; }
+      #tarjetaBorrega, #tarjetaBorrega * { visibility: visible !important; }
+      #tarjetaBorrega {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: 1px solid #222;
+        padding: 12px;
+        background: #fff;
+      }
+      #tarjetaBorrega button,
+      #tarjetaBorrega select,
+      #tarjetaBorrega label[for] {
+        display: none !important;
+      }
+      #tarjetaBorrega::after {
+        content: "Anotaciones de corral (lápiz)\A Fecha: ____________   Evento: ______________________   Peso: _______ kg\A Fecha: ____________   Evento: ______________________   Peso: _______ kg\A Fecha: ____________   Evento: ______________________   Peso: _______ kg\A Fecha: ____________   Evento: ______________________   Peso: _______ kg";
+        white-space: pre-wrap;
+        display: block;
+        margin-top: 16px;
+        padding-top: 10px;
+        border-top: 1px solid #333;
+        font-size: 0.9rem;
+        line-height: 2.2;
+      }
     }
+
   </style>
 </head>
 
