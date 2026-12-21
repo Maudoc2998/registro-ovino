@@ -364,6 +364,18 @@
                 <option>Muerte</option>
                 <option>Vacunación</option>
                 <option>Desparasitación</option>
+                <option>Descarte / Eliminación</option>
+              </select>
+            </div>
+            <div id="descarteMotivoWrap" class="hidden">
+              <label for="descarteMotivo">Motivo de descarte / eliminación</label>
+              <select id="descarteMotivo">
+                <option>Venta comercial</option>
+                <option>Edad</option>
+                <option>Problemas de ubre</option>
+                <option>Problemas de patas</option>
+                <option>Baja habilidad materna</option>
+                <option>Otro</option>
               </select>
             </div>
 
@@ -989,6 +1001,20 @@ function estadoBorrega(arete) {
 
     if (!base) {
       msg($("eventoMsg"), "Selecciona un animal activo.", true);
+      return;
+    }
+    if ($("eventoTipo").value === "Descarte / Eliminación") {
+      const clave = tag(arete);
+      const motivo = $("descarteMotivo")?.value || "";
+      if (!confirm(`¿Eliminar definitivamente el arete ${arete} (${motivo})?`)) {
+        return;
+      }
+      state.borregas = state.borregas.filter(r => tag(r.arete) !== clave);
+      state.corderos = state.corderos.filter(c => tag(c.arete) !== clave);
+      save();
+      resetEvento();
+      msg($("eventoMsg"), `Arete ${arete} eliminado (${motivo}).`);
+      renderAll();
       return;
     }
 
@@ -1802,28 +1828,18 @@ cordero.transferidaReemplazo = true;
     .map(a => `<option value="${esc(a)}">${esc(a)}</option>`)
     .join("");
 }
+  const tipoEventoEl = document.getElementById("eventoTipo");
+  const motivoWrapEl = document.getElementById("descarteMotivoWrap");
+  function toggleMotivoDescarte() {
+    if (!tipoEventoEl || !motivoWrapEl) return;
+    motivoWrapEl.classList.toggle(
+      "hidden",
+      tipoEventoEl.value !== "Descarte / Eliminación"
+    );
+  }
+  tipoEventoEl?.addEventListener("change", toggleMotivoDescarte);
+  toggleMotivoDescarte();
 
-if ($("descarteFecha")) $("descarteFecha").value = today();
-cargarAretesDescarte();
-
-$("descarteForm")?.addEventListener("submit", e => {
-  e.preventDefault();
-  const arete = $("descarteArete").value;
-  if (!arete) return;
-  const motivo = $("descarteMotivo").value;
-  const extra = $("descarteNotas").value.trim();
-  state.borregas.push(normalizeBorrega({
-    arete,
-    evento: "Descarte / Eliminación",
-    fechaEvento: $("descarteFecha").value || today(),
-    notas: extra ? `${motivo} — ${extra}` : motivo
-  }));
-  save();
-  $("descarteNotas").value = "";
-  cargarAretesActivos();
-  cargarAretesDescarte();
-  msg($("descarteMsg"), `Salida registrada para ${arete} (${motivo}).`, false);
-});
 
 </script>
 </body>
