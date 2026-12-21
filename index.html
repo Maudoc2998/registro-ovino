@@ -263,8 +263,10 @@
       </section>
       <section class="panel">
         <h2>Agregar animales al sistema</h2>
-        <p>El alta inicial solo puede realizarse desde esta sección.</p>
-
+       <p class="muted">
+  Usa esta sección para <strong>ingresos iniciales o externos</strong>.
+  Los nacimientos dentro del propio corral se registran en <strong>3. Corderos</strong>.
+</p>
         <form id="altaForm">
           <div class="grid">
             <div>
@@ -385,6 +387,36 @@
 
           <div id="eventoMsg" class="status-msg"></div>
         </form>
+        <div class="record-card" id="bloqueDescarte">
+  <div class="record-head">
+    <strong>Descarte / Eliminación</strong>
+    <span class="info-pill warn">No cuenta como mortalidad</span>
+  </div>
+  <form id="descarteForm">
+    <label for="descarteArete">Arete / ID</label>
+    <select id="descarteArete" required></select>
+
+    <label for="descarteFecha">Fecha de salida</label>
+    <input type="date" id="descarteFecha" required>
+
+    <label for="descarteMotivo">Motivo</label>
+    <select id="descarteMotivo">
+      <option>Venta comercial</option>
+      <option>Edad</option>
+      <option>Problemas de ubre</option>
+      <option>Problemas de patas</option>
+      <option>Baja habilidad materna</option>
+      <option>Otro</option>
+    </select>
+
+    <label for="descarteNotas">Observaciones</label>
+    <input type="text" id="descarteNotas" placeholder="Detalle opcional">
+
+    <button type="submit">Registrar descarte / eliminación</button>
+    <div id="descarteMsg" class="muted"></div>
+  </form>
+</div>
+
       </section>
       <section class="panel">
         <h2>Animales registrados</h2>
@@ -899,13 +931,19 @@
     msg($("altaMsg"), "Animal dado de alta correctamente.");
     renderAll();
   });
-  function estadoBorrega(arete) {
-    return state.borregas.some(r =>
-      tag(r.arete) === tag(arete) &&
-      (r.evento === "Muerte" || r.evento === "Muerte materna")
-    ) ? "Baja" : "Activa";
-  }
+  const EVENTOS_BAJA_ADULTA = new Set([
+  "Muerte materna",
+  "Muerte",
+  "Descarte / Eliminación"
+]);
 
+function estadoBorrega(arete) {
+  const clave = tag(arete);
+  const historial = state.borregas.filter(r => tag(r.arete) === clave);
+  return historial.some(r => EVENTOS_BAJA_ADULTA.has(r.evento))
+    ? "Baja"
+    : "Activa";
+}
   function cargarAretesActivos() {
     const aretes = [...new Set(
       state.borregas
@@ -1372,15 +1410,21 @@
             true);
           return;
         }
-        if (state.borregas.some(r =>
-          tag(r.arete) === tag(cordero.arete) &&
-          r.evento === "Ingreso al sistema"
-        )) {
-          msg($("corderoMsg"),
-            "Ese arete ya tiene ingreso activo en Borregas.",
-            true);
-          return;
-        }
+      const claveCordero = tag(cordero.arete);
+if (
+  cordero.transferidaReemplazo ||
+  cordero.estado === "Pasada a Reemplazo" ||
+  state.borregas.some(r => tag(r.arete) === claveCordero)
+) {
+  msg(
+    $("corderoMsg"),
+    "Este arete ya existe en Borregas o ya fue transferido a Reemplazo.",
+    true
+  );
+  return;
+}
+cordero.transferidaReemplazo = true;
+ 
 
         const metrics = calcMetrics(cordero);
         const fecha = today();
@@ -1746,6 +1790,41 @@
   actualizarDestete();
   renderAll();
 })();
+  function cargarAretesDescarte() {
+  const sel = $("descarteArete");
+  if (!sel) return;
+  const activos = [...new Set(
+    state.borregas
+      .map(r => r.arete)
+      .filter(a => a && estadoBorrega(a) === "Activa")
+  )];
+  sel.innerHTML = activos
+    .map(a => `<option value="${esc(a)}">${esc(a)}</option>`)
+    .join("");
+}
+
+if ($("descarteFecha")) $("descarteFecha").value = today();
+cargarAretesDescarte();
+
+$("descarteForm")?.addEventListener("submit", e => {
+  e.preventDefault();
+  const arete = $("descarteArete").value;
+  if (!arete) return;
+  const motivo = $("descarteMotivo").value;
+  const extra = $("descarteNotas").value.trim();
+  state.borregas.push(normalizeBorrega({
+    arete,
+    evento: "Descarte / Eliminación",
+    fechaEvento: $("descarteFecha").value || today(),
+    notas: extra ? `${motivo} — ${extra}` : motivo
+  }));
+  save();
+  $("descarteNotas").value = "";
+  cargarAretesActivos();
+  cargarAretesDescarte();
+  msg($("descarteMsg"), `Salida registrada para ${arete} (${motivo}).`, false);
+});
+
 </script>
 </body>
 </html>
