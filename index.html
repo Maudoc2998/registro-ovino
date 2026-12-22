@@ -180,6 +180,22 @@
 
 
     }
+    /* === ESTILOS MÓDULO ENGORDA V5 === */
+    .engorda-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0; }
+    .kpi-box { background: #f8faf8; border: 1px solid #d5e2d5; border-radius: 8px; padding: 10px; text-align: center; }
+    .kpi-box .kpi-val { font-size: 1.25rem; font-weight: 700; color: #1b5e20; display: block; }
+    .kpi-box .kpi-lbl { font-size: 0.78rem; color: #555; }
+    .lote-card { background: #fff; border: 1px solid #dcdcdc; border-left: 5px solid #2e7d32; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+    .lote-card.cerrado { border-left-color: #757575; opacity: 0.88; }
+    .lote-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+    .badge-estado { padding: 3px 9px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+    .badge-activo { background: #e8f5e9; color: #1b5e20; }
+    .badge-cerrado { background: #eeeeee; color: #424242; }
+    .engorda-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .canvas-wrap { width: 100%; overflow-x: auto; margin-top: 12px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px; padding: 8px; }
+    .tabla-mini { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+    .tabla-mini th, .tabla-mini td { border: 1px solid #e0e0e0; padding: 6px 8px; text-align: left; }
+    .tabla-mini th { background: #f1f5f1; }
 
         
   </style>
@@ -198,6 +214,10 @@
       </button>
       <button type="button" class="tab" data-view="corderos">
         3. Corderos
+      <button type="button" class="tab" data-view="engorda">
+      4. Engorda por lote
+      </button>
+
       </button>
     </nav>
   </header>
@@ -635,6 +655,123 @@
         <div id="listaCorderos"></div>
       </section>
     </section>
+    <!-- === VISTA 4: ENGORDA POR LOTE / CORRAL (V5) === -->
+    <section id="view-engorda" class="view">
+      <section class="panel">
+        <h2>4. Engorda por lote / corral</h2>
+
+        <h3>Abrir nuevo corral de engorda</h3>
+        <div class="grid">
+          <div>
+            <label for="eng-corral">Nombre o número de corral</label>
+            <input type="text" id="eng-corral" placeholder="Ej. Corral 1 - Finalización">
+          </div>
+          <div>
+            <label for="eng-fecha-inicio">Fecha de entrada</label>
+            <input type="date" id="eng-fecha-inicio">
+          </div>
+          <div>
+            <label for="eng-cabezas-ini">Cabezas iniciales</label>
+            <input type="number" id="eng-cabezas-ini" min="1" placeholder="Ej. 25">
+          </div>
+          <div>
+            <label for="eng-peso-ini">Peso total inicial del lote (kg)</label>
+            <input type="number" id="eng-peso-ini" step="0.1" min="1" placeholder="Ej. 625.0">
+          </div>
+          <div>
+            <label for="eng-peso-meta">Peso objetivo de salida (kg/cabeza)</label>
+            <input type="number" id="eng-peso-meta" step="0.5" value="60">
+          </div>
+          <div>
+            <label for="eng-notas">Notas del lote (dieta, origen, etc.)</label>
+            <input type="text" id="eng-notas" placeholder="Opcional">
+          </div>
+        </div>
+        <button type="button" onclick="uiCrearLote()" style="margin-top:10px;">Crear corral de engorda</button>
+
+        <hr style="margin:18px 0; border:0; border-top:1px solid var(--border);">
+
+        <h3>Registrar pesaje semanal y consumo de alimento</h3>
+        <div class="grid">
+          <div>
+            <label for="pes-lote-id">Corral activo</label>
+            <select id="pes-lote-id" onchange="autocompletarCabezasPesaje()"></select>
+          </div>
+          <div>
+            <label for="pes-fecha">Fecha del pesaje</label>
+            <input type="date" id="pes-fecha">
+          </div>
+          <div>
+            <label for="pes-cabezas">Cabezas pesadas</label>
+            <input type="number" id="pes-cabezas" min="1">
+          </div>
+          <div>
+            <label for="pes-peso-total">Peso total del lote (kg)</label>
+            <input type="number" id="pes-peso-total" step="0.1" min="1" placeholder="Suma total de báscula">
+          </div>
+          <div>
+            <label for="pes-alimento">Alimento total ofrecido en el periodo (kg)</label>
+            <input type="number" id="pes-alimento" step="0.5" min="0" placeholder="Ej. 245">
+          </div>
+          <div>
+            <label for="pes-notas">Observaciones</label>
+            <input type="text" id="pes-notas" placeholder="Cambio de dieta, clima, etc.">
+          </div>
+        </div>
+        <button type="button" onclick="uiRegistrarPesaje()" style="margin-top:10px;">Guardar pesaje semanal</button>
+
+        <hr style="margin:18px 0; border:0; border-top:1px solid var(--border);">
+
+        <h3>Registrar salida del corral (Venta parcial, muerte o descarte)</h3>
+        <div class="grid">
+          <div>
+            <label for="sal-lote-id">Corral activo</label>
+            <select id="sal-lote-id"></select>
+          </div>
+          <div>
+            <label for="sal-fecha">Fecha de salida</label>
+            <input type="date" id="sal-fecha">
+          </div>
+          <div>
+            <label for="sal-motivo">Motivo</label>
+            <select id="sal-motivo">
+              <option value="Venta parcial">Venta parcial (punteros)</option>
+              <option value="Venta final">Venta final (cierre)</option>
+              <option value="Muerte">Muerte</option>
+              <option value="Descarte">Descarte / Traslado</option>
+            </select>
+          </div>
+          <div>
+            <label for="sal-cabezas">Cantidad de cabezas que salen</label>
+            <input type="number" id="sal-cabezas" min="1">
+          </div>
+          <div>
+            <label for="sal-peso-total">Peso total de salida (kg)</label>
+            <input type="number" id="sal-peso-total" step="0.1" min="0" placeholder="0 si fue muerte sin pesar">
+          </div>
+          <div>
+            <label for="sal-notas">Observaciones</label>
+            <input type="text" id="sal-notas" placeholder="Comprador, causa, etc.">
+          </div>
+        </div>
+        <button type="button" onclick="uiRegistrarSalida()" style="margin-top:10px;">Registrar salida</button>
+
+        <hr style="margin:18px 0; border:0; border-top:1px solid var(--border);">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h3 style="margin:0;">Corrales en engorda</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="filtro-estado-engorda" onchange="renderizarLotesEngorda()">
+              <option value="activo">Activos</option>
+              <option value="cerrado">Cerrados</option>
+              <option value="todos">Todos</option>
+            </select>
+            <button type="button" onclick="exportarEngordaCSV()">Exportar Engorda CSV</button>
+          </div>
+        </div>
+        <div id="contenedor-lotes-engorda" style="margin-top:14px;"></div>
+      </section>
+    </section>
 
     <section class="panel no-print">
       <h2>Respaldos y exportación</h2>
@@ -851,6 +988,8 @@
 
       if (button.dataset.view === "borregas") renderAll();
       if (button.dataset.view === "corderos") renderCorderos();
+      if (button.dataset.view === "engorda") renderizarLotesEngorda();
+
     });
   });
 
@@ -1811,6 +1950,476 @@ cordero.transferidaReemplazo = true;
   tipoEventoEl?.addEventListener("change", toggleMotivoDescarte);
   toggleMotivoDescarte();
 
+// ============================================================================
+// MÓDULO COMPLETO DE ENGORDA POR LOTE / CORRAL (V5) - OVINOMEXAPP
+// Pega todo este código dentro de tu etiqueta <script> principal en index.html
+// ============================================================================
+
+const KEY_ENGORDA = 'lotesEngorda_v5';
+let lotesEngorda = JSON.parse(localStorage.getItem(KEY_ENGORDA)) || [];
+
+function guardarLotesEngorda() {
+  localStorage.setItem(KEY_ENGORDA, JSON.stringify(lotesEngorda));
+}
+
+// 1. Crear nuevo corral de engorda
+function crearLoteEngorda({ corral, fechaInicio, cabezasIniciales, pesoInicialTotal, pesoObjetivo = 60, notas = '' }) {
+  const nuevoLote = {
+    id: 'LOTE-' + Date.now().toString().slice(-5),
+    corral: corral.trim(),
+    fechaInicio,
+    cabezasIniciales: Number(cabezasIniciales),
+    pesoInicialTotal: Number(pesoInicialTotal),
+    pesoObjetivo: Number(pesoObjetivo) || 60,
+    notas: notas.trim(),
+    estado: 'activo',
+    pesajes: [],
+    salidas: []
+  };
+  lotesEngorda.push(nuevoLote);
+  guardarLotesEngorda();
+  return nuevoLote;
+}
+
+// 2. Motor de cálculo zootécnico (GDP, Conversión Alimenticia y Proyección a 60 kg)
+function calcularMetricasLote(lote) {
+  const hoy = new Date().toISOString().split('T')[0];
+  const salidasOrdenadas = [...lote.salidas].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const pesajesOrdenados = [...lote.pesajes].sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  const totalCabezasSalidas = salidasOrdenadas.reduce((acc, s) => acc + Number(s.cabezas), 0);
+  const totalPesoSalidas = salidasOrdenadas.reduce((acc, s) => acc + Number(s.pesoTotal), 0);
+  const cabezasActuales = Math.max(0, lote.cabezasIniciales - totalCabezasSalidas);
+
+  const pesoPromedioInicial = lote.cabezasIniciales > 0 ? (lote.pesoInicialTotal / lote.cabezasIniciales) : 0;
+
+  if (pesajesOrdenados.length === 0) {
+    const diasTranscurridos = Math.max(0, Math.round((new Date(hoy) - new Date(lote.fechaInicio)) / 86400000));
+    return {
+      cabezasActuales,
+      pesoPromedioInicial: pesoPromedioInicial.toFixed(2),
+      pesoPromedioActual: pesoPromedioInicial.toFixed(2),
+      diasEnCorral: diasTranscurridos,
+      gdpAcumulada: '0.000',
+      gdpUltima: '0.000',
+      caGlobal: '0.00',
+      consumoDiarioPromedio: '0.00',
+      diasRestantes60kg: null,
+      fechaEstimada60kg: 'Pendiente 1er pesaje',
+      alimentoRestanteEstKg: null
+    };
+  }
+
+  const ultimoPesaje = pesajesOrdenados[pesajesOrdenados.length - 1];
+  const pesoPromedioActual = ultimoPesaje.cabezas > 0 ? (ultimoPesaje.pesoTotal / ultimoPesaje.cabezas) : 0;
+  const diasTotales = Math.max(1, Math.round((new Date(ultimoPesaje.fecha) - new Date(lote.fechaInicio)) / 86400000));
+
+  // GDP Acumulada (kg/día)
+  const gdpAcumuladaNum = (pesoPromedioActual - pesoPromedioInicial) / diasTotales;
+
+  // GDP del último periodo semanal
+  let pesoPromPrevio = pesoPromedioInicial;
+  let fechaPrevia = lote.fechaInicio;
+  if (pesajesOrdenados.length > 1) {
+    const penultimo = pesajesOrdenados[pesajesOrdenados.length - 2];
+    pesoPromPrevio = penultimo.cabezas > 0 ? (penultimo.pesoTotal / penultimo.cabezas) : pesoPromedioInicial;
+    fechaPrevia = penultimo.fecha;
+  }
+  const diasUltimoPeriodo = Math.max(1, Math.round((new Date(ultimoPesaje.fecha) - new Date(fechaPrevia)) / 86400000));
+  const gdpUltimaNum = (pesoPromedioActual - pesoPromPrevio) / diasUltimoPeriodo;
+
+  // Alimento total y Conversión Alimenticia Global (incluye peso de animales vendidos/salidos)
+  const alimentoTotalKg = pesajesOrdenados.reduce((acc, p) => acc + Number(p.alimentoPeriodoKg || 0), 0);
+  const biomasaFinalMasSalidas = Number(ultimoPesaje.pesoTotal) + totalPesoSalidas;
+  const gananciaBiomasaTotal = biomasaFinalMasSalidas - Number(lote.pesoInicialTotal);
+  const caGlobalNum = gananciaBiomasaTotal > 0 ? (alimentoTotalKg / gananciaBiomasaTotal) : 0;
+
+  // Consumo diario promedio por cabeza activa (último periodo)
+  const consumoDiarioNum = (ultimoPesaje.cabezas > 0 && diasUltimoPeriodo > 0)
+    ? (Number(ultimoPesaje.alimentoPeriodoKg || 0) / (ultimoPesaje.cabezas * diasUltimoPeriodo))
+    : 0;
+
+  // Proyección dinámica hacia el peso objetivo (60 kg)
+  let diasRestantes60kg = null;
+  let fechaEstimada60kg = 'Meta alcanzada';
+  let alimentoRestanteEstKg = 0;
+
+  const kilosFaltantesPorCabeza = lote.pesoObjetivo - pesoPromedioActual;
+  if (kilosFaltantesPorCabeza > 0 && gdpAcumuladaNum > 0.01) {
+    diasRestantes60kg = Math.ceil(kilosFaltantesPorCabeza / gdpAcumuladaNum);
+    const fechaMeta = new Date(ultimoPesaje.fecha);
+    fechaMeta.setDate(fechaMeta.getDate() + diasRestantes60kg);
+    fechaEstimada60kg = fechaMeta.toISOString().split('T')[0];
+
+    if (caGlobalNum > 0) {
+      alimentoRestanteEstKg = Math.round(kilosFaltantesPorCabeza * cabezasActuales * caGlobalNum);
+    }
+  } else if (kilosFaltantesPorCabeza > 0) {
+    fechaEstimada60kg = 'GDP insuficiente';
+  }
+
+  return {
+    cabezasActuales,
+    pesoPromedioInicial: pesoPromedioInicial.toFixed(2),
+    pesoPromedioActual: pesoPromedioActual.toFixed(2),
+    diasEnCorral: diasTotales,
+    gdpAcumulada: gdpAcumuladaNum.toFixed(3),
+    gdpUltima: gdpUltimaNum.toFixed(3),
+    caGlobal: caGlobalNum.toFixed(2),
+    consumoDiarioPromedio: consumoDiarioNum.toFixed(2),
+    diasRestantes60kg,
+    fechaEstimada60kg,
+    alimentoRestanteEstKg
+  };
+}
+
+// 3. Registro de pesajes y salidas
+function registrarPesajeLote(loteId, { fecha, cabezas, pesoTotal, alimentoPeriodoKg, notas = '' }) {
+  const lote = lotesEngorda.find(l => l.id === loteId);
+  if (!lote) return;
+  lote.pesajes.push({
+    id: 'PES-' + Date.now().toString().slice(-5),
+    fecha,
+    cabezas: Number(cabezas),
+    pesoTotal: Number(pesoTotal),
+    alimentoPeriodoKg: Number(alimentoPeriodoKg || 0),
+    notas: notas.trim()
+  });
+  guardarLotesEngorda();
+}
+
+function registrarSalidaLote(loteId, { fecha, motivo, cabezas, pesoTotal, notas = '' }) {
+  const lote = lotesEngorda.find(l => l.id === loteId);
+  if (!lote) return;
+  lote.salidas.push({
+    id: 'SAL-' + Date.now().toString().slice(-5),
+    fecha,
+    motivo,
+    cabezas: Number(cabezas),
+    pesoTotal: Number(pesoTotal || 0),
+    notas: notas.trim()
+  });
+  const metricas = calcularMetricasLote(lote);
+  if (metricas.cabezasActuales <= 0) {
+    lote.estado = 'cerrado';
+  }
+  guardarLotesEngorda();
+}
+
+// 4. Controladores de Interfaz (UI)
+function actualizarSelectoresLotes() {
+  const activos = lotesEngorda.filter(l => l.estado === 'activo');
+  const opciones = activos.length
+    ? activos.map(l => {
+        const m = calcularMetricasLote(l);
+        return `<option value="${l.id}">${l.corral} (${m.cabezasActuales} cab. - Prom: ${m.pesoPromedioActual} kg)</option>`;
+      }).join('')
+    : '<option value="">No hay corrales activos</option>';
+
+  const selPes = document.getElementById('pes-lote-id');
+  const selSal = document.getElementById('sal-lote-id');
+  if (selPes) selPes.innerHTML = opciones;
+  if (selSal) selSal.innerHTML = opciones;
+  autocompletarCabezasPesaje();
+}
+
+function autocompletarCabezasPesaje() {
+  const loteId = document.getElementById('pes-lote-id')?.value;
+  const lote = lotesEngorda.find(l => l.id === loteId);
+  const inputCab = document.getElementById('pes-cabezas');
+  if (lote && inputCab) {
+    inputCab.value = calcularMetricasLote(lote).cabezasActuales;
+  }
+}
+
+function uiCrearLote() {
+  const corral = document.getElementById('eng-corral').value;
+  const fechaInicio = document.getElementById('eng-fecha-inicio').value;
+  const cabezasIniciales = document.getElementById('eng-cabezas-ini').value;
+  const pesoInicialTotal = document.getElementById('eng-peso-ini').value;
+  const pesoObjetivo = document.getElementById('eng-peso-meta').value || 60;
+  const notas = document.getElementById('eng-notas').value;
+
+  if (!corral || !fechaInicio || !cabezasIniciales || !pesoInicialTotal) {
+    alert('Completa corral, fecha de entrada, cabezas y peso total inicial.');
+    return;
+  }
+  crearLoteEngorda({ corral, fechaInicio, cabezasIniciales, pesoInicialTotal, pesoObjetivo, notas });
+  document.getElementById('eng-corral').value = '';
+  document.getElementById('eng-cabezas-ini').value = '';
+  document.getElementById('eng-peso-ini').value = '';
+  document.getElementById('eng-notas').value = '';
+  renderizarLotesEngorda();
+}
+
+function uiRegistrarPesaje() {
+  const loteId = document.getElementById('pes-lote-id').value;
+  const fecha = document.getElementById('pes-fecha').value;
+  const cabezas = document.getElementById('pes-cabezas').value;
+  const pesoTotal = document.getElementById('pes-peso-total').value;
+  const alimentoPeriodoKg = document.getElementById('pes-alimento').value;
+  const notas = document.getElementById('pes-notas').value;
+
+  if (!loteId || !fecha || !cabezas || !pesoTotal) {
+    alert('Selecciona el corral y captura fecha, cabezas y peso total.');
+    return;
+  }
+  registrarPesajeLote(loteId, { fecha, cabezas, pesoTotal, alimentoPeriodoKg, notas });
+  document.getElementById('pes-peso-total').value = '';
+  document.getElementById('pes-alimento').value = '';
+  document.getElementById('pes-notas').value = '';
+  renderizarLotesEngorda();
+}
+
+function uiRegistrarSalida() {
+  const loteId = document.getElementById('sal-lote-id').value;
+  const fecha = document.getElementById('sal-fecha').value;
+  const motivo = document.getElementById('sal-motivo').value;
+  const cabezas = Number(document.getElementById('sal-cabezas').value);
+  const pesoTotal = Number(document.getElementById('sal-peso-total').value || 0);
+  const notas = document.getElementById('sal-notas').value;
+
+  const lote = lotesEngorda.find(l => l.id === loteId);
+  if (!lote || !fecha || !cabezas) {
+    alert('Selecciona el corral, fecha y número de cabezas que salen.');
+    return;
+  }
+  const m = calcularMetricasLote(lote);
+  if (cabezas > m.cabezasActuales) {
+    alert(`Solo hay ${m.cabezasActuales} cabezas activas en este corral.`);
+    return;
+  }
+  registrarSalidaLote(loteId, { fecha, motivo, cabezas, pesoTotal, notas });
+  document.getElementById('sal-cabezas').value = '';
+  document.getElementById('sal-peso-total').value = '';
+  document.getElementById('sal-notas').value = '';
+  renderizarLotesEngorda();
+}
+
+function cerrarReabrirLote(loteId) {
+  const lote = lotesEngorda.find(l => l.id === loteId);
+  if (!lote) return;
+  lote.estado = lote.estado === 'activo' ? 'cerrado' : 'activo';
+  guardarLotesEngorda();
+  renderizarLotesEngorda();
+}
+
+function eliminarLote(loteId) {
+  if (!confirm('¿Eliminar este corral y todo su historial de pesajes?')) return;
+  lotesEngorda = lotesEngorda.filter(l => l.id !== loteId);
+  guardarLotesEngorda();
+  renderizarLotesEngorda();
+}
+
+// 5. Gráfica nativa en Canvas (100% offline)
+function dibujarCurvaCrecimiento(canvasId, lote, metricas) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const puntos = [{ dia: 0, peso: Number(metricas.pesoPromedioInicial), label: 'Ini' }];
+  const pesajesOrd = [...lote.pesajes].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  pesajesOrd.forEach((p, idx) => {
+    const dia = Math.max(1, Math.round((new Date(p.fecha) - new Date(lote.fechaInicio)) / 86400000));
+    const prom = p.cabezas > 0 ? (p.pesoTotal / p.cabezas) : 0;
+    puntos.push({ dia, peso: prom, label: `S${idx + 1}` });
+  });
+
+  const ultimoPunto = puntos[puntos.length - 1];
+  const diaMeta = metricas.diasRestantes60kg ? (ultimoPunto.dia + metricas.diasRestantes60kg) : ultimoPunto.dia;
+  const maxDia = Math.max(diaMeta, ultimoPunto.dia, 30);
+  const maxPeso = Math.max(lote.pesoObjetivo + 5, ultimoPunto.peso + 5);
+  const minPeso = Math.max(0, Math.min(Number(metricas.pesoPromedioInicial) - 5, 10));
+
+  const padL = 38, padR = 20, padT = 18, padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const getX = (d) => padL + (d / maxDia) * plotW;
+  const getY = (p) => padT + plotH - ((p - minPeso) / (maxPeso - minPeso)) * plotH;
+
+  ctx.strokeStyle = '#ccc';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + plotH);
+  ctx.lineTo(padL + plotW, padT + plotH);
+  ctx.stroke();
+
+  const yMeta = getY(lote.pesoObjetivo);
+  ctx.strokeStyle = '#d32f2f';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(padL, yMeta);
+  ctx.lineTo(padL + plotW, yMeta);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#d32f2f';
+  ctx.font = '11px sans-serif';
+  ctx.fillText(`Meta ${lote.pesoObjetivo} kg`, padL + 6, yMeta - 4);
+
+  ctx.strokeStyle = '#1b5e20';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  puntos.forEach((pt, i) => {
+    const x = getX(pt.dia);
+    const y = getY(pt.peso);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  ctx.fillStyle = '#1b5e20';
+  puntos.forEach(pt => {
+    const x = getX(pt.dia);
+    const y = getY(pt.peso);
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText(`${pt.peso.toFixed(1)}`, x - 10, y - 7);
+  });
+
+  if (metricas.diasRestantes60kg && metricas.diasRestantes60kg > 0) {
+    ctx.strokeStyle = '#0288d1';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(getX(ultimoPunto.dia), getY(ultimoPunto.peso));
+    ctx.lineTo(getX(diaMeta), getY(lote.pesoObjetivo));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#0288d1';
+    ctx.fillText(`Proy: ${metricas.fechaEstimada60kg}`, Math.max(padL, getX(diaMeta) - 75), getY(lote.pesoObjetivo) + 14);
+  }
+}
+
+// 6. Renderizado de tarjetas de corral en pantalla
+function renderizarLotesEngorda() {
+  actualizarSelectoresLotes();
+  const filtro = document.getElementById('filtro-estado-engorda')?.value || 'activo';
+  const cont = document.getElementById('contenedor-lotes-engorda');
+  if (!cont) return;
+
+  const filtrados = lotesEngorda.filter(l => filtro === 'todos' ? true : l.estado === filtro);
+  if (filtrados.length === 0) {
+    cont.innerHTML = '<p style="color:#666;">No hay corrales registrados en esta vista.</p>';
+    return;
+  }
+
+  cont.innerHTML = filtrados.map(lote => {
+    const m = calcularMetricasLote(lote);
+    const canvasId = `chart-${lote.id}`;
+    const filasPesajes = [...lote.pesajes].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(p => {
+      const prom = p.cabezas > 0 ? (p.pesoTotal / p.cabezas).toFixed(2) : '0.00';
+      return `<tr><td>${p.fecha}</td><td>${p.cabezas}</td><td>${p.pesoTotal} kg</td><td><strong>${prom} kg</strong></td><td>${p.alimentoPeriodoKg} kg</td></tr>`;
+    }).join('');
+
+    const filasSalidas = [...lote.salidas].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(s => {
+      return `<tr><td>${s.fecha}</td><td>${s.motivo}</td><td>${s.cabezas}</td><td>${s.pesoTotal} kg</td><td>${s.notas || '-'}</td></tr>`;
+    }).join('');
+
+    return `
+      <div class="lote-card ${lote.estado === 'cerrado' ? 'cerrado' : ''}">
+        <div class="lote-header">
+          <div>
+            <strong style="font-size:1.1rem;">${lote.corral}</strong>
+            <span style="font-size:0.85rem; color:#555;"> | Inicio: ${lote.fechaInicio} (${m.diasEnCorral} días)</span>
+          </div>
+          <span class="badge-estado ${lote.estado === 'activo' ? 'badge-activo' : 'badge-cerrado'}">
+            ${lote.estado.toUpperCase()}
+          </span>
+        </div>
+
+        <div class="engorda-grid">
+          <div class="kpi-box"><span class="kpi-val">${m.cabezasActuales} / ${lote.cabezasIniciales}</span><span class="kpi-lbl">Cabezas activas</span></div>
+          <div class="kpi-box"><span class="kpi-val">${m.pesoPromedioActual} kg</span><span class="kpi-lbl">Peso prom. (Ini: ${m.pesoPromedioInicial})</span></div>
+          <div class="kpi-box"><span class="kpi-val">${m.gdpAcumulada} kg</span><span class="kpi-lbl">GDP Acum. (Últ: ${m.gdpUltima})</span></div>
+          <div class="kpi-box"><span class="kpi-val">${m.caGlobal}</span><span class="kpi-lbl">Conversión Alim.</span></div>
+          <div class="kpi-box"><span class="kpi-val">${m.consumoDiarioPromedio} kg</span><span class="kpi-lbl">Consumo/cab/día</span></div>
+          <div class="kpi-box"><span class="kpi-val" style="font-size:1rem;">${m.fechaEstimada60kg}</span><span class="kpi-lbl">Salida est. ${lote.pesoObjetivo} kg ${m.diasRestantes60kg ? `(${m.diasRestantes60kg}d)` : ''}</span></div>
+        </div>
+
+        ${m.alimentoRestanteEstKg ? `<p style="font-size:0.88rem; color:#1b5e20; margin:6px 0;">Alimento estimado requerido para llegar a ${lote.pesoObjetivo} kg: <strong>${m.alimentoRestanteEstKg} kg</strong></p>` : ''}
+
+        <div class="canvas-wrap">
+          <canvas id="${canvasId}" width="520" height="200"></canvas>
+        </div>
+
+        ${lote.pesajes.length > 0 ? `
+          <details style="margin-top:10px;">
+            <summary style="cursor:pointer; font-weight:600; color:#1b5e20;">Ver historial de pesajes (${lote.pesajes.length})</summary>
+            <table class="tabla-mini">
+              <thead><tr><th>Fecha</th><th>Cabezas</th><th>Peso Total</th><th>Promedio</th><th>Alimento</th></tr></thead>
+              <tbody>${filasPesajes}</tbody>
+            </table>
+          </details>
+        ` : ''}
+
+        ${lote.salidas.length > 0 ? `
+          <details style="margin-top:8px;">
+            <summary style="cursor:pointer; font-weight:600; color:#b71c1c;">Ver salidas registradas (${lote.salidas.length})</summary>
+            <table class="tabla-mini">
+              <thead><tr><th>Fecha</th><th>Motivo</th><th>Cabezas</th><th>Peso Total</th><th>Notas</th></tr></thead>
+              <tbody>${filasSalidas}</tbody>
+            </table>
+          </details>
+        ` : ''}
+
+        <div class="engorda-actions">
+          <button type="button" onclick="cerrarReabrirLote('${lote.id}')">${lote.estado === 'activo' ? 'Cerrar corral' : 'Reabrir corral'}</button>
+          <button type="button" onclick="eliminarLote('${lote.id}')" style="background:#c62828;">Eliminar</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  filtrados.forEach(lote => {
+    dibujarCurvaCrecimiento(`chart-${lote.id}`, lote, calcularMetricasLote(lote));
+  });
+}
+
+// 7. Exportación CSV limpia (celdas numéricas sin comillas extra)
+function exportarEngordaCSV() {
+  if (lotesEngorda.length === 0) {
+    alert('No hay lotes de engorda para exportar.');
+    return;
+  }
+  const encabezados = [
+    'ID_Lote', 'Corral', 'Estado', 'Fecha_Inicio', 'Cabezas_Iniciales',
+    'Cabezas_Actuales', 'Peso_Prom_Inicial_kg', 'Peso_Prom_Actual_kg',
+    'Dias_Engorda', 'GDP_Acumulada_kg', 'Conversion_Alimenticia',
+    'Consumo_Diario_kg', 'Peso_Meta_kg', 'Fecha_Estimada_Salida'
+  ];
+  const filas = lotesEngorda.map(l => {
+    const m = calcularMetricasLote(l);
+    return [
+      l.id, l.corral.replace(/,/g, ' '), l.estado, l.fechaInicio, l.cabezasIniciales,
+      m.cabezasActuales, m.pesoPromedioInicial, m.pesoPromedioActual,
+      m.diasEnCorral, m.gdpAcumulada, m.caGlobal,
+      m.consumoDiarioPromedio, l.pesoObjetivo, m.fechaEstimada60kg
+    ].join(',');
+  });
+
+  const csv = [encabezados.join(','), ...filas].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `ovinomexapp_engorda_${new Date().toISOString().split('T')[0]}.csv`;
+  link.click();
+}
+
+// 8. Inicializar fechas por defecto y renderizar al abrir la app
+document.addEventListener('DOMContentLoaded', () => {
+  const hoy = new Date().toISOString().split('T')[0];
+  ['eng-fecha-inicio', 'pes-fecha', 'sal-fecha'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.value) el.value = hoy;
+  });
+  renderizarLotesEngorda();
+});
 
 </script>
 </body>
