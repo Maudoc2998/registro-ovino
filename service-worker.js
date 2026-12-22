@@ -1,4 +1,4 @@
-const CACHE_NAME = "ovinomex-V4";
+const CACHE_NAME = "ovinomex-V5-01";
 const ASSETS = [
   "./",
   "./index.html",
@@ -28,15 +28,20 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+
   event.respondWith(
-    fetch(event.request)
-      .then((respuesta) => {
-        const copia = respuesta.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
-        return respuesta;
-      })
-      .catch(() =>
-        caches.match(event.request).then((cacheada) => cacheada || caches.match("./index.html"))
-      )
+    caches.match(event.request).then((cacheada) => {
+      const peticionRed = fetch(event.request)
+        .then((respuesta) => {
+          if (respuesta && respuesta.status === 200) {
+            const copia = respuesta.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
+          }
+          return respuesta;
+        })
+        .catch(() => null);
+
+      return cacheada || peticionRed || caches.match("./index.html");
+    })
   );
 });
